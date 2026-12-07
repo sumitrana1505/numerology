@@ -14,7 +14,13 @@ import {
   User,
   X,
 } from 'lucide-react';
-import type { AppNotification, AppTheme, ScreenId, UserProfile } from '../types/numerisync';
+import type {
+  AppLanguage,
+  AppNotification,
+  AppTheme,
+  ScreenId,
+  UserProfile,
+} from '../types/numerisync';
 import type { UiStrings } from '../utils/i18n';
 import { CosmicBackground } from './CosmicArtwork';
 
@@ -26,6 +32,8 @@ interface AppShellProps {
   rightAction?: React.ReactNode;
   profile: UserProfile | null;
   theme: AppTheme;
+  language: AppLanguage;
+  onToggleLanguage: () => void;
   strings: UiStrings;
   notifications: AppNotification[];
   onMarkAllNotificationsRead: () => void;
@@ -44,6 +52,8 @@ export const AppShell: React.FC<AppShellProps> = ({
   rightAction,
   profile,
   theme,
+  language,
+  onToggleLanguage,
   strings,
   notifications,
   onMarkAllNotificationsRead,
@@ -61,15 +71,16 @@ export const AppShell: React.FC<AppShellProps> = ({
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const quickNavLinks: { id: ScreenId; label: string; desc: string; icon: React.ReactNode }[] = [
-    { id: 'home', label: strings.homeTab, desc: 'Dashboard & Life Path overview', icon: <Home className="h-4 w-4" /> },
-    { id: 'report', label: strings.numerologyReport, desc: 'Life Path, Expression & Soul Urge', icon: <FileBarChart2 className="h-4 w-4" /> },
-    { id: 'palm', label: strings.palmReading, desc: 'Live camera scan & palm lines', icon: <Hand className="h-4 w-4" /> },
-    { id: 'daily', label: strings.dailyInsights, desc: 'Cosmic forecast & lucky metrics', icon: <Sparkles className="h-4 w-4" /> },
-    { id: 'compatibility', label: strings.compatibility, desc: 'Partner match score & insights', icon: <Compass className="h-4 w-4" /> },
-    { id: 'personal-year', label: strings.personalYear, desc: 'Yearly cycle & 12-month forecast', icon: <LayoutGrid className="h-4 w-4" /> },
-    { id: 'ai-guide', label: `${strings.aiGuide} (Beta)`, desc: 'Ask anything about your chart', icon: <Sparkles className="h-4 w-4" /> },
-    { id: 'reports', label: strings.myReports, desc: 'Saved scans & report archive', icon: <FileBarChart2 className="h-4 w-4" /> },
-    { id: 'profile', label: strings.profile, desc: 'Birthdate, language & settings', icon: <User className="h-4 w-4" /> },
+    { id: 'home', label: strings.homeTab, desc: strings.alignSubtitle, icon: <Home className="h-4 w-4" /> },
+    { id: 'report', label: strings.numerologyReport, desc: `${strings.lifePathTab} · ${strings.expressionTab}`, icon: <FileBarChart2 className="h-4 w-4" /> },
+    { id: 'detailed-report', label: strings.detailedReport, desc: strings.detailedReportSubtitle, icon: <FileBarChart2 className="h-4 w-4" /> },
+    { id: 'palm', label: strings.palmReading, desc: strings.openCameraScan, icon: <Hand className="h-4 w-4" /> },
+    { id: 'daily', label: strings.dailyInsights, desc: strings.dailyAlignmentsSubtitle, icon: <Sparkles className="h-4 w-4" /> },
+    { id: 'compatibility', label: strings.compatibility, desc: strings.compatibilityScore, icon: <Compass className="h-4 w-4" /> },
+    { id: 'personal-year', label: strings.personalYear, desc: strings.monthlyForecast, icon: <LayoutGrid className="h-4 w-4" /> },
+    { id: 'ai-guide', label: `${strings.aiGuide} (Beta)`, desc: strings.aiWelcomeSuffix, icon: <Sparkles className="h-4 w-4" /> },
+    { id: 'reports', label: strings.myReports, desc: strings.palmScanArchive, icon: <FileBarChart2 className="h-4 w-4" /> },
+    { id: 'profile', label: strings.profile, desc: `${strings.language} · ${strings.appearance}`, icon: <User className="h-4 w-4" /> },
   ];
 
   const handleGo = (target: ScreenId) => {
@@ -149,17 +160,34 @@ export const AppShell: React.FC<AppShellProps> = ({
               {rightAction ? (
                 rightAction
               ) : screen === 'home' ? (
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen(true)}
-                  aria-label="Notifications"
-                  className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#e6b873]/20 bg-[#141126]/70 text-[#f5efe6] transition hover:border-[#e6b873]/50"
-                >
-                  <Bell className="h-5 w-5" />
-                  {unreadCount > 0 && (
-                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#e6b873] shadow-[0_0_8px_#e6b873]" />
-                  )}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={onToggleLanguage}
+                    aria-label="Switch language between English and Hindi"
+                    title="English / हिन्दी"
+                    className="flex h-9 items-center gap-1 rounded-full border border-[#e6b873]/30 bg-[#141126]/80 px-2.5 text-[11px] font-semibold text-[#f4cf8a] transition hover:border-[#e6b873]/65"
+                  >
+                    <span className={language === 'English' ? 'text-[#f6d89c]' : 'text-[#8e859e]'}>
+                      EN
+                    </span>
+                    <span className="text-[#685f78]">/</span>
+                    <span className={language === 'Hindi' ? 'text-[#f6d89c]' : 'text-[#8e859e]'}>
+                      हिं
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNotifOpen(true)}
+                    aria-label="Notifications"
+                    className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#e6b873]/20 bg-[#141126]/70 text-[#f5efe6] transition hover:border-[#e6b873]/50"
+                  >
+                    <Bell className="h-5 w-5" />
+                    {unreadCount > 0 && (
+                      <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#e6b873] shadow-[0_0_8px_#e6b873]" />
+                    )}
+                  </button>
+                </>
               ) : (
                 <div className="h-10 w-10" />
               )}
@@ -256,6 +284,31 @@ export const AppShell: React.FC<AppShellProps> = ({
                 </button>
               </div>
 
+              {/* Quick Language Toggle */}
+              <div className="mb-3 flex items-center justify-between rounded-xl border border-[#e6b873]/20 bg-[#151128]/80 px-3 py-2">
+                <span className="text-xs font-medium text-[#cfc6d8]">{strings.language}</span>
+                <div className="inline-flex rounded-full border border-[#e6b873]/30 bg-[#0d0a1a] p-0.5 text-[11px] font-semibold">
+                  <button
+                    type="button"
+                    onClick={() => language !== 'English' && onToggleLanguage()}
+                    className={`rounded-full px-2.5 py-0.5 transition ${
+                      language === 'English' ? 'gold-cta-btn' : 'text-[#a79fb5]'
+                    }`}
+                  >
+                    English
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => language !== 'Hindi' && onToggleLanguage()}
+                    className={`rounded-full px-2.5 py-0.5 transition ${
+                      language === 'Hindi' ? 'gold-cta-btn' : 'text-[#a79fb5]'
+                    }`}
+                  >
+                    हिन्दी
+                  </button>
+                </div>
+              </div>
+
               <div className="space-y-1.5">
                 {quickNavLinks.map((item) => (
                   <button
@@ -289,8 +342,8 @@ export const AppShell: React.FC<AppShellProps> = ({
             <div className="cosmic-card max-h-[82%] w-full rounded-t-3xl p-5 sm:rounded-3xl">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="font-cosmic text-xl font-semibold text-[#faf4ea]">Cosmic Alerts</h2>
-                  <p className="text-xs text-[#a59cb2]">Daily alignments & scan reminders</p>
+                  <h2 className="font-cosmic text-xl font-semibold text-[#faf4ea]">{strings.cosmicAlerts}</h2>
+                  <p className="text-xs text-[#a59cb2]">{strings.dailyAlignmentsSubtitle}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   {unreadCount > 0 && (
@@ -299,7 +352,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                       onClick={onMarkAllNotificationsRead}
                       className="text-xs font-medium text-[#e6b873] hover:underline"
                     >
-                      Mark all read
+                      {strings.markAllRead}
                     </button>
                   )}
                   <button
@@ -344,7 +397,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           <div className="absolute inset-0 z-50 flex items-end bg-black/70 backdrop-blur-sm">
             <div className="cosmic-card w-full rounded-t-3xl p-5 pb-7">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-cosmic text-xl font-semibold text-[#faf4ea]">Explore NumeriSync</h2>
+                <h2 className="font-cosmic text-xl font-semibold text-[#faf4ea]">{strings.exploreNumeriSync}</h2>
                 <button
                   type="button"
                   onClick={() => setMoreOpen(false)}

@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Calculator, ChevronDown, ChevronRight, ChevronUp, Share2, Star } from 'lucide-react';
+import { ArrowRight, Calculator, ChevronDown, ChevronRight, ChevronUp, Share2, Star } from 'lucide-react';
 import type { FullNumerologyChart, ReportTab, ScreenId, UserProfile } from '../types/numerisync';
+import type { UiStrings } from '../utils/i18n';
 
 interface ReportScreenProps {
   profile: UserProfile;
   chart: FullNumerologyChart;
+  strings: UiStrings;
   onNavigate: (screen: ScreenId) => void;
   onToast: (msg: string) => void;
 }
@@ -12,20 +14,21 @@ interface ReportScreenProps {
 export const ReportShareButton: React.FC<{
   profile: UserProfile;
   chart: FullNumerologyChart;
+  strings: UiStrings;
   onToast: (msg: string) => void;
-}> = ({ profile, chart, onToast }) => {
+}> = ({ profile, chart, strings, onToast }) => {
   const handleShare = async () => {
     const summary =
-      `NumeriSync Cosmic Chart for ${profile.name}\n` +
-      `• Life Path ${chart.lifePath.number} — ${chart.lifePath.title}\n` +
-      `• Expression ${chart.expression.number} — ${chart.expression.title}\n` +
-      `• Soul Urge ${chart.soulUrge.number} — ${chart.soulUrge.title}\n` +
-      `Guidance: ${chart.lifePath.lifeGuidance}`;
+      `NumeriSync Cosmic Chart — ${profile.name}\n` +
+      `• ${strings.lifePathTab} ${chart.lifePath.number} — ${chart.lifePath.title}\n` +
+      `• ${strings.expressionTab} ${chart.expression.number} — ${chart.expression.title}\n` +
+      `• ${strings.soulUrgeTab} ${chart.soulUrge.number} — ${chart.soulUrge.title}\n` +
+      `${strings.lifeGuidance}: ${chart.lifePath.lifeGuidance}`;
 
     try {
       if (navigator.share) {
-        await navigator.share({ title: `${profile.name} — NumeriSync Report`, text: summary });
-        onToast('Numerology report shared!');
+        await navigator.share({ title: `${profile.name} — NumeriSync`, text: summary });
+        onToast('Report shared!');
         return;
       }
     } catch {
@@ -54,15 +57,16 @@ export const ReportShareButton: React.FC<{
 
 export const ReportScreen: React.FC<ReportScreenProps> = ({
   chart,
+  strings,
   onNavigate,
 }) => {
   const [activeTab, setActiveTab] = useState<ReportTab>('life-path');
   const [showMath, setShowMath] = useState(false);
 
   const tabs: { id: ReportTab; label: string; categoryTitle: string }[] = [
-    { id: 'life-path', label: 'Life Path', categoryTitle: 'Life Path Number' },
-    { id: 'expression', label: 'Expression', categoryTitle: 'Expression Number' },
-    { id: 'soul-urge', label: 'Soul Urge', categoryTitle: 'Soul Urge Number' },
+    { id: 'life-path', label: strings.lifePathTab, categoryTitle: strings.lifePathNumberTitle },
+    { id: 'expression', label: strings.expressionTab, categoryTitle: strings.expressionNumberTitle },
+    { id: 'soul-urge', label: strings.soulUrgeTab, categoryTitle: strings.soulUrgeNumberTitle },
   ];
 
   const activeData =
@@ -82,7 +86,7 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
   const currentTabMeta = tabs.find((t) => t.id === activeTab)!;
 
   return (
-    <div className="space-y-5 pt-1">
+    <div className="space-y-4 pt-1 pb-2">
       {/* Segmented Tabs */}
       <div
         role="tablist"
@@ -130,7 +134,7 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
 
       {/* Key Traits */}
       <section>
-        <h3 className="mb-2.5 text-sm font-semibold text-[#faf3e6]">Key Traits</h3>
+        <h3 className="mb-2.5 text-sm font-semibold text-[#faf3e6]">{strings.keyTraits}</h3>
         <div className="flex flex-wrap gap-2">
           {activeData.traits.map((trait) => (
             <span
@@ -153,7 +157,7 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
           <Star className="h-5 w-5 fill-[#e8bd7c]/80" />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-semibold text-[#faf3e6]">Life Guidance</div>
+          <div className="text-sm font-semibold text-[#faf3e6]">{strings.lifeGuidance}</div>
           <p className="mt-0.5 text-xs leading-relaxed text-[#c2b8cc]">{activeData.lifeGuidance}</p>
         </div>
         <ChevronRight className="h-4 w-4 shrink-0 text-[#c9bda8] transition group-hover:translate-x-0.5 group-hover:text-[#e6b873]" />
@@ -162,11 +166,15 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
       {/* Career & Love Highlights + Expandable Calculation Math */}
       <div className="cosmic-card space-y-3 rounded-2xl p-4">
         <div>
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">Career Alignment</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+            {strings.careerAlignment}
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-[#cfc6d8]">{activeData.careerAdvice}</p>
         </div>
         <div className="border-t border-white/10 pt-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">Love & Relationships</div>
+          <div className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+            {strings.loveRelationships}
+          </div>
           <p className="mt-1 text-xs leading-relaxed text-[#cfc6d8]">{activeData.loveAdvice}</p>
         </div>
 
@@ -178,7 +186,7 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
           >
             <span className="flex items-center gap-1.5">
               <Calculator className="h-3.5 w-3.5" />
-              <span>How this number was calculated</span>
+              <span>{strings.howCalculated}</span>
             </span>
             {showMath ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
@@ -192,6 +200,16 @@ export const ReportScreen: React.FC<ReportScreenProps> = ({
           )}
         </div>
       </div>
+
+      {/* Prominent Detailed Report CTA */}
+      <button
+        type="button"
+        onClick={() => onNavigate('detailed-report')}
+        className="gold-cta-btn flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-semibold"
+      >
+        <span>{strings.viewDetailedReport}</span>
+        <ArrowRight className="h-4 w-4" />
+      </button>
     </div>
   );
 };

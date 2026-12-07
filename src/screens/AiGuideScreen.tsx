@@ -1,12 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Briefcase, Clover, Hand, Lightbulb, RotateCcw, Send } from 'lucide-react';
-import type { ChatMessage } from '../types/numerisync';
+import type { AppLanguage, ChatMessage } from '../types/numerisync';
+import type { UiStrings } from '../utils/i18n';
 import { generateAiGuideResponse, type AiGuideContext } from '../utils/aiGuide';
 import { getFirstName } from '../utils/numerology';
 import { CosmicAiOrb } from '../components/CosmicArtwork';
 
 interface AiGuideScreenProps {
   context: AiGuideContext;
+  language: AppLanguage;
+  strings: UiStrings;
   messages: ChatMessage[];
   onUpdateMessages: (messages: ChatMessage[]) => void;
 }
@@ -16,7 +19,6 @@ function renderFormattedLines(text: string) {
     const trimmed = line.trim();
     if (!trimmed) return <div key={i} className="h-1.5" />;
 
-    // Simple **bold** and _italic_ span parser
     const parts = line.split(/(\*\*[^*]+\*\*|_[^_]+_)/g);
     return (
       <p key={i} className="leading-relaxed">
@@ -44,6 +46,8 @@ function renderFormattedLines(text: string) {
 
 export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
   context,
+  language,
+  strings,
   messages,
   onUpdateMessages,
 }) => {
@@ -52,33 +56,57 @@ export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
   const bottomRef = useRef<HTMLDivElement | null>(null);
 
   const firstName = getFirstName(context.profile.name);
+  const isHi = language === 'Hindi';
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
-  const starterPrompts = [
-    {
-      text: 'What does my life path number mean?',
-      icon: <Lightbulb className="h-4 w-4 text-[#e6b873]" />,
-    },
-    {
-      text: 'Will I find success in my career?',
-      icon: <Briefcase className="h-4 w-4 text-[#e6b873]" />,
-    },
-    {
-      text: 'What are my lucky numbers?',
-      icon: <Clover className="h-4 w-4 text-[#e6b873]" />,
-    },
-    ...(context.latestPalm
-      ? [
-          {
-            text: 'Interpret my latest palm scan',
-            icon: <Hand className="h-4 w-4 text-[#e6b873]" />,
-          },
-        ]
-      : []),
-  ];
+  const starterPrompts = isHi
+    ? [
+        {
+          text: 'मेरा जीवन पथ अंक क्या दर्शाता है?',
+          icon: <Lightbulb className="h-4 w-4 text-[#e6b873]" />,
+        },
+        {
+          text: 'क्या मुझे करियर में सफलता मिलेगी?',
+          icon: <Briefcase className="h-4 w-4 text-[#e6b873]" />,
+        },
+        {
+          text: 'मेरे शुभ अंक क्या हैं?',
+          icon: <Clover className="h-4 w-4 text-[#e6b873]" />,
+        },
+        ...(context.latestPalm
+          ? [
+              {
+                text: 'मेरा हस्तरेखा स्कैन क्या कहता है?',
+                icon: <Hand className="h-4 w-4 text-[#e6b873]" />,
+              },
+            ]
+          : []),
+      ]
+    : [
+        {
+          text: 'What does my life path number mean?',
+          icon: <Lightbulb className="h-4 w-4 text-[#e6b873]" />,
+        },
+        {
+          text: 'Will I find success in my career?',
+          icon: <Briefcase className="h-4 w-4 text-[#e6b873]" />,
+        },
+        {
+          text: 'What are my lucky numbers?',
+          icon: <Clover className="h-4 w-4 text-[#e6b873]" />,
+        },
+        ...(context.latestPalm
+          ? [
+              {
+                text: 'Interpret my latest palm scan',
+                icon: <Hand className="h-4 w-4 text-[#e6b873]" />,
+              },
+            ]
+          : []),
+      ];
 
   const handleSend = (textToSend: string) => {
     const trimmed = textToSend.trim();
@@ -97,7 +125,7 @@ export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
     setIsTyping(true);
 
     window.setTimeout(() => {
-      const reply = generateAiGuideResponse(trimmed, context);
+      const reply = generateAiGuideResponse(trimmed, { ...context, lang: language });
       const aiMsg: ChatMessage = {
         id: `msg-a-${Date.now()}`,
         role: 'assistant',
@@ -118,10 +146,10 @@ export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
           <CosmicAiOrb size="md" />
           <div className="cosmic-card flex-1 rounded-2xl rounded-tl-md px-4 py-3">
             <p className="text-[13.5px] font-medium leading-relaxed text-[#faf3e6]">
-              Hi {firstName}! <span className="inline-block">👋</span>
+              {strings.hello} {firstName}! <span className="inline-block">👋</span>
             </p>
             <p className="mt-1 text-xs leading-relaxed text-[#ccc3d4]">
-              Ask me anything about numerology, palm reading or life guidance...
+              {strings.aiWelcomeSuffix}
             </p>
           </div>
           {messages.length > 0 && (
@@ -136,7 +164,7 @@ export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
           )}
         </div>
 
-        {/* Starter Suggestions (shown prominently when conversation is empty) */}
+        {/* Starter Suggestions */}
         {messages.length === 0 && (
           <div className="space-y-2.5 pt-1">
             {starterPrompts.map((p) => (
@@ -193,7 +221,7 @@ export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
             {isTyping && (
               <div className="cosmic-card inline-flex items-center gap-2 rounded-2xl px-4 py-2.5 text-xs text-[#e6b873]">
                 <span className="h-2 w-2 animate-ping rounded-full bg-[#e6b873]" />
-                <span>Aligning your cosmic chart...</span>
+                <span>{strings.aligningChart}</span>
               </div>
             )}
             <div ref={bottomRef} />
@@ -213,7 +241,7 @@ export const AiGuideScreen: React.FC<AiGuideScreenProps> = ({
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Type your question..."
+          placeholder={strings.askQuestionPlaceholder}
           className="min-w-0 flex-1 bg-transparent text-xs text-[#faf4ea] placeholder-[#8e859e] outline-none"
         />
         <button

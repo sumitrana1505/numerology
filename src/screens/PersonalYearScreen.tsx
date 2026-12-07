@@ -7,21 +7,28 @@ import {
   ChevronRight,
   Users,
 } from 'lucide-react';
-import type { UserProfile } from '../types/numerisync';
+import type { AppLanguage, UserProfile } from '../types/numerisync';
+import type { UiStrings } from '../utils/i18n';
 import { calculatePersonalYear } from '../utils/numerology';
 import { CosmicModal } from '../components/CosmicModal';
 
 interface PersonalYearScreenProps {
   profile: UserProfile;
+  language: AppLanguage;
+  strings: UiStrings;
 }
 
-export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile }) => {
+export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({
+  profile,
+  language,
+  strings,
+}) => {
   const [targetYear, setTargetYear] = useState(new Date().getFullYear());
   const [showMonthly, setShowMonthly] = useState(false);
 
   const forecast = useMemo(
-    () => calculatePersonalYear(profile.birthDate, targetYear),
-    [profile.birthDate, targetYear],
+    () => calculatePersonalYear(profile.birthDate, targetYear, language),
+    [profile.birthDate, targetYear, language],
   );
 
   const currentMonth = new Date().getMonth() + 1;
@@ -40,7 +47,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
         </button>
 
         <span className="rounded-full border border-[#e6b873]/30 bg-[#151228]/90 px-4 py-1 text-xs font-semibold tracking-wider text-[#f4ead8]">
-          Year {targetYear}
+          {strings.yearWord} {targetYear}
         </span>
 
         <button
@@ -62,7 +69,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
         </div>
 
         <h2 className="font-cosmic mt-4 text-[25px] font-semibold text-[#faf3e6]">
-          Personal Year Number
+          {strings.personalYearNumber}
         </h2>
         <p className="mx-auto mt-1.5 max-w-[270px] text-[13px] leading-relaxed text-[#cfc6d8]">
           {forecast.summary}
@@ -71,7 +78,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
 
       {/* What to Expect? */}
       <section className="space-y-2.5">
-        <h3 className="text-base font-semibold text-[#faf3e6]">What to Expect?</h3>
+        <h3 className="text-base font-semibold text-[#faf3e6]">{strings.whatToExpect}</h3>
 
         <div className="cosmic-card divide-y divide-white/10 rounded-2xl px-4 py-1">
           <div className="flex items-start gap-3 py-3.5">
@@ -79,7 +86,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
               <Briefcase className="h-4 w-4" />
             </div>
             <div>
-              <span className="text-sm font-semibold text-[#faf3e6]">Career:</span>{' '}
+              <span className="text-sm font-semibold text-[#faf3e6]">{strings.careerWord}:</span>{' '}
               <span className="text-sm text-[#d2c9dc]">{forecast.career}</span>
             </div>
           </div>
@@ -89,7 +96,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
               <Users className="h-4 w-4" />
             </div>
             <div>
-              <span className="text-sm font-semibold text-[#faf3e6]">Relationships:</span>{' '}
+              <span className="text-sm font-semibold text-[#faf3e6]">{strings.relationshipsWord}:</span>{' '}
               <span className="text-sm text-[#d2c9dc]">{forecast.relationships}</span>
             </div>
           </div>
@@ -99,7 +106,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
               <Activity className="h-4 w-4" />
             </div>
             <div>
-              <span className="text-sm font-semibold text-[#faf3e6]">Health:</span>{' '}
+              <span className="text-sm font-semibold text-[#faf3e6]">{strings.healthWord}:</span>{' '}
               <span className="text-sm text-[#d2c9dc]">{forecast.health}</span>
             </div>
           </div>
@@ -111,7 +118,7 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
         onClick={() => setShowMonthly(true)}
         className="gold-cta-btn flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-semibold"
       >
-        <span>Monthly Forecast</span>
+        <span>{strings.monthlyForecast}</span>
         <ArrowRight className="h-4 w-4" />
       </button>
 
@@ -119,8 +126,8 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
       <CosmicModal
         open={showMonthly}
         onClose={() => setShowMonthly(false)}
-        title={`${targetYear} Monthly Forecast`}
-        subtitle={`Personal Year ${forecast.personalYearNumber} · ${forecast.headline}`}
+        title={`${targetYear} ${strings.monthlyForecast}`}
+        subtitle={`${strings.personalYear} ${forecast.personalYearNumber} · ${forecast.headline}`}
       >
         <div className="space-y-2.5">
           {forecast.monthlyForecasts.map((m) => {
@@ -140,12 +147,12 @@ export const PersonalYearScreen: React.FC<PersonalYearScreenProps> = ({ profile 
                     <span className="text-sm font-semibold text-[#faf3e6]">{m.monthName}</span>
                     {isCurrent && (
                       <span className="rounded-full bg-[#e6b873] px-2 py-0.5 text-[9.5px] font-bold uppercase text-[#140e06]">
-                        Current
+                        {strings.currentWord}
                       </span>
                     )}
                   </div>
                   <span className="font-cosmic text-base font-bold text-[#f4cf8a]">
-                    Month {m.personalMonthNumber}
+                    {strings.monthWord} {m.personalMonthNumber}
                   </span>
                 </div>
                 <div className="mt-1 text-xs font-medium text-[#e6b873]">{m.theme}</div>

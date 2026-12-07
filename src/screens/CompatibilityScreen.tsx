@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowRight, Calendar, Edit3, Heart, Sparkles, User } from 'lucide-react';
-import type { CompatibilityResult, UserProfile } from '../types/numerisync';
+import type { AppLanguage, CompatibilityResult, UserProfile } from '../types/numerisync';
+import type { UiStrings } from '../utils/i18n';
 import { calculateCompatibility, getFirstName, getInitials } from '../utils/numerology';
 import { CosmicModal } from '../components/CosmicModal';
 
 interface CompatibilityScreenProps {
   profile: UserProfile;
+  language: AppLanguage;
+  strings: UiStrings;
   onSaveResult: (result: CompatibilityResult) => void;
   onToast: (msg: string) => void;
 }
@@ -19,6 +22,8 @@ const SAMPLE_PARTNERS = [
 
 export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
   profile,
+  language,
+  strings,
   onSaveResult,
   onToast,
 }) => {
@@ -28,15 +33,22 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   const result = useMemo(
-    () => calculateCompatibility(profile.name, profile.birthDate, partnerName, partnerBirthDate),
-    [profile.name, profile.birthDate, partnerName, partnerBirthDate],
+    () =>
+      calculateCompatibility(
+        profile.name,
+        profile.birthDate,
+        partnerName,
+        partnerBirthDate,
+        language,
+      ),
+    [profile.name, profile.birthDate, partnerName, partnerBirthDate, language],
   );
 
   const handleApplyPartner = (e: React.FormEvent) => {
     e.preventDefault();
     setEditingPartner(false);
     onSaveResult(result);
-    onToast(`Calculated ${result.score}% compatibility with ${result.partnerName}!`);
+    onToast(`${result.partnerName}: ${result.score}%`);
   };
 
   const handleOpenDetails = () => {
@@ -54,7 +66,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
             {profile.avatarInitials}
           </div>
           <div className="mt-2 text-sm font-medium text-[#e9dfd0]">
-            You ({getFirstName(profile.name)})
+            {strings.youLabel} ({getFirstName(profile.name)})
           </div>
           <div className="font-cosmic text-2xl font-bold text-[#faf3e6]">{result.userNumber}</div>
         </div>
@@ -80,7 +92,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
             </span>
           </div>
           <div className="mt-2 max-w-[110px] truncate text-sm font-medium text-[#e9dfd0]">
-            {partnerName || 'Partner'}
+            {partnerName === 'Partner' ? strings.partnerLabel : partnerName || strings.partnerLabel}
           </div>
           <div className="font-cosmic text-2xl font-bold text-[#faf3e6]">{result.partnerNumber}</div>
         </button>
@@ -91,14 +103,14 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
         <form onSubmit={handleApplyPartner} className="cosmic-card space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-              Partner Details
+              {strings.partnerDetails}
             </span>
             <button
               type="button"
               onClick={() => setEditingPartner(false)}
               className="text-xs text-[#a79fb5] hover:text-white"
             >
-              Close
+              {strings.cancel}
             </button>
           </div>
 
@@ -106,13 +118,13 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
             <div>
               <label className="mb-1 flex items-center gap-1 text-[11px] text-[#cfc6d8]">
                 <User className="h-3 w-3 text-[#e6b873]" />
-                <span>Partner Name</span>
+                <span>{strings.partnerName}</span>
               </label>
               <input
                 type="text"
                 value={partnerName}
                 onChange={(e) => setPartnerName(e.target.value)}
-                placeholder="Enter partner name"
+                placeholder={strings.partnerName}
                 className="w-full rounded-xl border border-[#e6b873]/25 bg-[#0c0a18] px-3 py-2 text-xs text-[#faf4ea] outline-none focus:border-[#e6b873]"
               />
             </div>
@@ -120,7 +132,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
             <div>
               <label className="mb-1 flex items-center gap-1 text-[11px] text-[#cfc6d8]">
                 <Calendar className="h-3 w-3 text-[#e6b873]" />
-                <span>Partner Birthdate</span>
+                <span>{strings.partnerDob}</span>
               </label>
               <input
                 type="date"
@@ -152,14 +164,14 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
             type="submit"
             className="gold-cta-btn w-full rounded-full py-2 text-xs font-semibold"
           >
-            Update & Save Match
+            {strings.updateAndSaveMatch}
           </button>
         </form>
       )}
 
       {/* Compatibility Score Card */}
       <section className="cosmic-card rounded-3xl px-5 py-6 text-center">
-        <div className="text-sm font-medium text-[#dfd5c7]">Compatibility Score</div>
+        <div className="text-sm font-medium text-[#dfd5c7]">{strings.compatibilityScore}</div>
         <div className="font-cosmic gold-gradient-text my-1.5 text-[54px] font-bold leading-none">
           {result.score}%
         </div>
@@ -188,7 +200,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
           onClick={handleOpenDetails}
           className="gold-cta-btn flex w-full items-center justify-center gap-2 rounded-full py-3 text-[13.5px] font-semibold"
         >
-          <span>Explore Details</span>
+          <span>{strings.exploreDetails}</span>
           <ArrowRight className="h-4 w-4" />
         </button>
 
@@ -199,7 +211,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
             className="flex w-full items-center justify-center gap-1.5 rounded-full border border-[#e6b873]/30 bg-[#141126]/80 py-2.5 text-xs font-medium text-[#e6b873] transition hover:border-[#e6b873]/60"
           >
             <Edit3 className="h-3.5 w-3.5" />
-            <span>Compare Another Partner</span>
+            <span>{strings.compareAnotherPartner}</span>
           </button>
         )}
       </div>
@@ -209,7 +221,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
         open={showDetailsModal}
         onClose={() => setShowDetailsModal(false)}
         title={result.verdict}
-        subtitle={`Life Path ${result.userNumber} & Life Path ${result.partnerNumber} (${result.score}%)`}
+        subtitle={`${strings.lifePathWord} ${result.userNumber} & ${strings.lifePathWord} ${result.partnerNumber} (${result.score}%)`}
       >
         <div className="space-y-3">
           {result.dimensions.map((dim) => (
@@ -235,7 +247,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
         <div className="mt-4 rounded-2xl border border-[#e6b873]/25 bg-[#151128] p-3.5">
           <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-[#e6b873]">
             <Heart className="h-3.5 w-3.5" />
-            <span>Shared Strengths</span>
+            <span>{strings.sharedStrengths}</span>
           </div>
           <ul className="space-y-1 text-xs text-[#d6cde0]">
             {result.strengths.map((s) => (
@@ -244,7 +256,7 @@ export const CompatibilityScreen: React.FC<CompatibilityScreenProps> = ({
           </ul>
           <div className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-[#e6b873]">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Growth Tip</span>
+            <span>{strings.growthTip}</span>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-[#d6cde0]">{result.growthAdvice}</p>
         </div>

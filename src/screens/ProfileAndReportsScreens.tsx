@@ -31,7 +31,7 @@ import type {
   ScreenId,
   UserProfile,
 } from '../types/numerisync';
-import type { UiStrings } from '../utils/i18n';
+import { formatHandElement, formatHandSide, type UiStrings } from '../utils/i18n';
 import { getInitials } from '../utils/numerology';
 import { CosmicModal } from '../components/CosmicModal';
 
@@ -119,7 +119,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
   };
 
-  const languages: AppLanguage[] = ['English', 'Hindi', 'Spanish'];
+  const languages: { value: AppLanguage; label: string }[] = [
+    { value: 'English', label: 'English' },
+    { value: 'Hindi', label: 'हिन्दी (Hindi)' },
+  ];
   const themes: AppTheme[] = ['Midnight Gold', 'Nebula Violet', 'Obsidian Starlight'];
 
   return (
@@ -147,7 +150,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           {profile.name}
         </h2>
         <p className="text-xs font-medium text-[#c5bcd0]">
-          Life Path {chart.lifePath.number} · {chart.lifePath.title}
+          {strings.lifePathWord} {chart.lifePath.number} · {chart.lifePath.title}
         </p>
       </div>
 
@@ -156,20 +159,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <form onSubmit={handleSaveProfile} className="cosmic-card space-y-3 rounded-2xl p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-              Edit Cosmic Profile
+              {strings.editProfile}
             </span>
             <button
               type="button"
               onClick={() => setEditingProfile(false)}
               className="text-xs text-[#a79fb5] hover:text-white"
             >
-              Cancel
+              {strings.cancel}
             </button>
           </div>
           <div>
             <label className="mb-1 flex items-center gap-1 text-[11px] text-[#cfc6d8]">
               <User className="h-3 w-3 text-[#e6b873]" />
-              <span>Full Name</span>
+              <span>{strings.fullNameLabel}</span>
             </label>
             <input
               type="text"
@@ -181,7 +184,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <div>
             <label className="mb-1 flex items-center gap-1 text-[11px] text-[#cfc6d8]">
               <Calendar className="h-3 w-3 text-[#e6b873]" />
-              <span>Birthdate</span>
+              <span>{strings.dobLabel}</span>
             </label>
             <input
               type="date"
@@ -196,13 +199,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 key={side}
                 type="button"
                 onClick={() => setHandInput(side)}
-                className={`rounded-xl border py-1.5 text-xs font-medium capitalize ${
+                className={`rounded-xl border py-1.5 text-xs font-medium ${
                   handInput === side
                     ? 'border-[#e6b873] bg-[#e6b873]/20 text-[#f6d89c]'
                     : 'border-white/10 text-[#a79fb5]'
                 }`}
               >
-                {side} Hand
+                {side === 'right' ? strings.rightHand : strings.leftHand}
               </button>
             ))}
           </div>
@@ -210,7 +213,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             type="submit"
             className="gold-cta-btn w-full rounded-full py-2 text-xs font-semibold"
           >
-            Save Changes
+            {strings.saveChanges}
           </button>
         </form>
       )}
@@ -232,7 +235,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         <div className="flex items-center justify-between py-3.5">
           <span className="flex items-center gap-3 text-sm font-medium text-[#eee6d8]">
             <Bell className="h-4 w-4 text-[#e6b873]" />
-            <span>Notifications</span>
+            <span>{strings.notifications}</span>
           </span>
           <button
             type="button"
@@ -263,10 +266,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         >
           <span className="flex items-center gap-3 text-sm font-medium text-[#eee6d8]">
             <Globe className="h-4 w-4 text-[#e6b873]" />
-            <span>Language</span>
+            <span>{strings.language}</span>
           </span>
           <span className="flex items-center gap-1.5 text-xs text-[#bdb3c7]">
-            <span>{settings.language}</span>
+            <span>{settings.language === 'Hindi' ? 'हिन्दी' : 'English'}</span>
             <ChevronRight className="h-4 w-4 text-[#9d94ab]" />
           </span>
         </button>
@@ -278,7 +281,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         >
           <span className="flex items-center gap-3 text-sm font-medium text-[#eee6d8]">
             <Moon className="h-4 w-4 text-[#e6b873]" />
-            <span>Appearance</span>
+            <span>{strings.appearance}</span>
           </span>
           <span className="flex items-center gap-1.5 text-xs text-[#bdb3c7]">
             <span>{settings.theme}</span>
@@ -293,7 +296,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         >
           <span className="flex items-center gap-3 text-sm font-medium text-[#eee6d8]">
             <Info className="h-4 w-4 text-[#e6b873]" />
-            <span>About Us</span>
+            <span>{strings.aboutUs}</span>
           </span>
           <ChevronRight className="h-4 w-4 text-[#9d94ab]" />
         </button>
@@ -305,7 +308,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         >
           <span className="flex items-center gap-3 text-sm font-medium text-[#eee6d8]">
             <Share2 className="h-4 w-4 text-[#e6b873]" />
-            <span>Share App</span>
+            <span>{strings.shareApp}</span>
           </span>
           <ChevronRight className="h-4 w-4 text-[#9d94ab]" />
         </button>
@@ -317,7 +320,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         >
           <span className="flex items-center gap-3 text-sm font-medium text-[#eee6d8]">
             <HelpCircle className="h-4 w-4 text-[#e6b873]" />
-            <span>Contact Us</span>
+            <span>{strings.contactUs}</span>
           </span>
           <ChevronRight className="h-4 w-4 text-[#9d94ab]" />
         </button>
@@ -339,33 +342,37 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         onClose={() => setActiveModal(null)}
         title={
           activeModal === 'language'
-            ? 'Select Language'
+            ? strings.language
             : activeModal === 'appearance'
-              ? 'Cosmic Appearance'
+              ? strings.appearance
               : activeModal === 'about'
-                ? 'About NumeriSync'
-                : 'Contact Cosmic Support'
+                ? strings.aboutUs
+                : strings.contactUs
         }
       >
         {activeModal === 'language' && (
           <div className="space-y-2">
             {languages.map((lang) => (
               <button
-                key={lang}
+                key={lang.value}
                 type="button"
                 onClick={() => {
-                  onUpdateSettings({ ...settings, language: lang });
+                  onUpdateSettings({ ...settings, language: lang.value });
                   setActiveModal(null);
-                  onToast(`Language switched to ${lang}`);
+                  onToast(
+                    lang.value === 'Hindi'
+                      ? 'भाषा हिन्दी में बदल दी गई है'
+                      : 'Language switched to English',
+                  );
                 }}
                 className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-sm ${
-                  settings.language === lang
+                  settings.language === lang.value
                     ? 'border-[#e6b873] bg-[#e6b873]/15 text-[#f7da9d]'
                     : 'border-white/10 bg-white/[0.03] text-[#dfd7ca]'
                 }`}
               >
-                <span>{lang}</span>
-                {settings.language === lang && <Check className="h-4 w-4 text-[#e6b873]" />}
+                <span>{lang.label}</span>
+                {settings.language === lang.value && <Check className="h-4 w-4 text-[#e6b873]" />}
               </button>
             ))}
           </div>
@@ -446,6 +453,8 @@ interface MyReportsScreenProps {
   palmScans: PalmScanResult[];
   compatibilityHistory: CompatibilityResult[];
   savedAffirmations: string[];
+  language: AppLanguage;
+  strings: UiStrings;
   onNavigate: (screen: ScreenId) => void;
   onSelectPalmScan: (scan: PalmScanResult) => void;
   onDeletePalmScan: (id: string) => void;
@@ -457,22 +466,46 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
   palmScans,
   compatibilityHistory,
   savedAffirmations,
+  language,
+  strings,
   onNavigate,
   onSelectPalmScan,
   onDeletePalmScan,
 }) => {
   return (
     <div className="space-y-5 pt-1">
+      {/* Complete Detailed Report Banner */}
+      <button
+        type="button"
+        onClick={() => onNavigate('detailed-report')}
+        className="cosmic-card group flex w-full items-center justify-between gap-3 rounded-3xl border-[#e6b873]/45 bg-gradient-to-br from-[#231941]/90 to-[#141028]/90 p-4 text-left transition hover:border-[#e6b873]/80"
+      >
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-[#f6d89c]">
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>{strings.openDetailedReportBanner}</span>
+          </div>
+          <p className="mt-1 text-[11.5px] leading-snug text-[#cfc6d8]">
+            {strings.openDetailedReportDesc}
+          </p>
+        </div>
+        <div className="gold-cta-btn flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+          <ChevronRight className="h-4 w-4" />
+        </div>
+      </button>
+
       {/* Core Numerology Summary Grid */}
       <section className="space-y-2">
-        <h2 className="font-cosmic text-xl font-semibold text-[#faf3e6]">Numerology Blueprint</h2>
+        <h2 className="font-cosmic text-xl font-semibold text-[#faf3e6]">
+          {strings.numerologyBlueprint}
+        </h2>
         <div className="grid grid-cols-2 gap-2.5">
           <button
             type="button"
             onClick={() => onNavigate('report')}
             className="cosmic-card rounded-2xl p-3.5 text-left transition hover:border-[#e6b873]/55"
           >
-            <div className="text-[11px] text-[#b4abc0]">Life Path</div>
+            <div className="text-[11px] text-[#b4abc0]">{strings.lifePathTab}</div>
             <div className="font-cosmic mt-0.5 text-3xl font-bold text-[#f6d89c]">
               {chart.lifePath.number}
             </div>
@@ -484,7 +517,7 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
             onClick={() => onNavigate('report')}
             className="cosmic-card rounded-2xl p-3.5 text-left transition hover:border-[#e6b873]/55"
           >
-            <div className="text-[11px] text-[#b4abc0]">Expression</div>
+            <div className="text-[11px] text-[#b4abc0]">{strings.expressionTab}</div>
             <div className="font-cosmic mt-0.5 text-3xl font-bold text-[#f6d89c]">
               {chart.expression.number}
             </div>
@@ -496,7 +529,7 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
             onClick={() => onNavigate('report')}
             className="cosmic-card rounded-2xl p-3.5 text-left transition hover:border-[#e6b873]/55"
           >
-            <div className="text-[11px] text-[#b4abc0]">Soul Urge</div>
+            <div className="text-[11px] text-[#b4abc0]">{strings.soulUrgeTab}</div>
             <div className="font-cosmic mt-0.5 text-3xl font-bold text-[#f6d89c]">
               {chart.soulUrge.number}
             </div>
@@ -508,7 +541,9 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
             onClick={() => onNavigate('personal-year')}
             className="cosmic-card rounded-2xl p-3.5 text-left transition hover:border-[#e6b873]/55"
           >
-            <div className="text-[11px] text-[#b4abc0]">Personal Year ({personalYear.year})</div>
+            <div className="text-[11px] text-[#b4abc0]">
+              {strings.personalYear} ({personalYear.year})
+            </div>
             <div className="font-cosmic mt-0.5 text-3xl font-bold text-[#f6d89c]">
               {personalYear.personalYearNumber}
             </div>
@@ -520,19 +555,21 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
       {/* Saved Palm Scans */}
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="font-cosmic text-xl font-semibold text-[#faf3e6]">Palm Scan Archive</h2>
+          <h2 className="font-cosmic text-xl font-semibold text-[#faf3e6]">
+            {strings.palmScanArchive}
+          </h2>
           <button
             type="button"
             onClick={() => onNavigate('palm')}
             className="text-xs font-medium text-[#e6b873] hover:underline"
           >
-            + Scan Palm
+            + {strings.palmTab}
           </button>
         </div>
 
         {palmScans.length === 0 ? (
           <div className="cosmic-card rounded-2xl p-4 text-center text-xs text-[#b8afc4]">
-            No saved palm scans yet. Open Palm Reading and scan with your camera or upload a photo!
+            {strings.noPalmYetPrompt}
           </div>
         ) : (
           <div className="space-y-2.5">
@@ -554,14 +591,15 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
                   }}
                   className="min-w-0 flex-1 text-left"
                 >
-                  <div className="flex items-center gap-1.5 text-sm font-semibold capitalize text-[#faf3e6]">
+                  <div className="flex items-center gap-1.5 text-sm font-semibold text-[#faf3e6]">
                     <Hand className="h-3.5 w-3.5 text-[#e6b873]" />
                     <span>
-                      {scan.handSide} {scan.handElement} Hand
+                      {formatHandSide(scan.handSide, language)}{' '}
+                      {formatHandElement(scan.handElement, language)} {strings.handWord}
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] text-[#e6b873]">
-                    Harmony {scan.overallHarmonyScore}% · {scan.source}
+                    {scan.overallHarmonyScore}% · {scan.source}
                   </div>
                   <div className="mt-0.5 text-[10.5px] text-[#9f96ad]">
                     {new Date(scan.scannedAt).toLocaleDateString()}
@@ -585,20 +623,20 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
       <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="font-cosmic text-xl font-semibold text-[#faf3e6]">
-            Compatibility History
+            {strings.compatibilityHistory}
           </h2>
           <button
             type="button"
             onClick={() => onNavigate('compatibility')}
             className="text-xs font-medium text-[#e6b873] hover:underline"
           >
-            New Match
+            + {strings.compatibility}
           </button>
         </div>
 
         {compatibilityHistory.length === 0 ? (
           <div className="cosmic-card rounded-2xl p-4 text-center text-xs text-[#b8afc4]">
-            Check your cosmic match in Compatibility to save relationship scores here.
+            {strings.compatibilityScore}
           </div>
         ) : (
           <div className="space-y-2">
@@ -613,7 +651,7 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
                   <Heart className="h-4 w-4 text-[#e6b873]" />
                   <div>
                     <div className="text-sm font-semibold text-[#faf3e6]">
-                      You ({item.userNumber}) & {item.partnerName} ({item.partnerNumber})
+                      {strings.youLabel} ({item.userNumber}) & {item.partnerName} ({item.partnerNumber})
                     </div>
                     <div className="text-[11px] text-[#b4abc0]">{item.verdict}</div>
                   </div>
@@ -630,7 +668,7 @@ export const MyReportsScreen: React.FC<MyReportsScreenProps> = ({
         <section className="space-y-2">
           <h2 className="font-cosmic flex items-center gap-1.5 text-xl font-semibold text-[#faf3e6]">
             <Bookmark className="h-4 w-4 text-[#e6b873]" />
-            <span>Saved Affirmations</span>
+            <span>{strings.savedAffirmations}</span>
           </h2>
           <div className="cosmic-card space-y-2 rounded-2xl p-3.5">
             {savedAffirmations.map((aff) => (

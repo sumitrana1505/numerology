@@ -49,7 +49,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       id: 'palm',
       label: strings.palmReading,
       icon: <Hand className="h-5 w-5" />,
-      badge: 'Scan',
+      badge: strings.palmTab === 'हस्तरेखा' ? 'स्कैन' : 'Scan',
     },
     {
       id: 'report',

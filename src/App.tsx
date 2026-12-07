@@ -1,6 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Bookmark, Settings } from 'lucide-react';
 import type {
+  AppLanguage,
   AppNotification,
   AppSettings,
   ChatMessage,
@@ -36,6 +37,7 @@ import { AppShell } from './components/AppShell';
 import { OnboardingScreen, WelcomeScreen } from './screens/WelcomeScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { ReportScreen, ReportShareButton } from './screens/ReportScreen';
+import { DetailedReportScreen } from './screens/DetailedReportScreen';
 import { PalmReadingScreen } from './screens/PalmReadingScreen';
 import { DailyInsightsScreen } from './screens/DailyInsightsScreen';
 import { CompatibilityScreen } from './screens/CompatibilityScreen';
@@ -55,7 +57,11 @@ export function App() {
     loadCompatibilityHistory(),
   );
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>(() => loadChatHistory());
-  const [settings, setSettings] = useState<AppSettings>(() => loadSettings());
+  const [settings, setSettings] = useState<AppSettings>(() => {
+    const loaded = loadSettings();
+    const safeLang: AppLanguage = loaded.language === 'Hindi' ? 'Hindi' : 'English';
+    return { ...loaded, language: safeLang };
+  });
   const [savedAffirmations, setSavedAffirmations] = useState<string[]>(() =>
     loadSavedAffirmations(),
   );
@@ -67,21 +73,22 @@ export function App() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const activeProfile = storedProfile ?? DEMO_PROFILE;
-  const strings = useMemo(() => getUiStrings(settings.language), [settings.language]);
+  const language: AppLanguage = settings.language === 'Hindi' ? 'Hindi' : 'English';
+  const strings = useMemo(() => getUiStrings(language), [language]);
 
   const chart = useMemo(
-    () => calculateFullChart(activeProfile.name, activeProfile.birthDate),
-    [activeProfile.name, activeProfile.birthDate],
+    () => calculateFullChart(activeProfile.name, activeProfile.birthDate, language),
+    [activeProfile.name, activeProfile.birthDate, language],
   );
 
   const dailyInsight = useMemo(
-    () => calculateDailyInsight(activeProfile.birthDate, dailyDate),
-    [activeProfile.birthDate, dailyDate],
+    () => calculateDailyInsight(activeProfile.birthDate, dailyDate, language),
+    [activeProfile.birthDate, dailyDate, language],
   );
 
   const personalYear = useMemo(
-    () => calculatePersonalYear(activeProfile.birthDate, new Date().getFullYear()),
-    [activeProfile.birthDate],
+    () => calculatePersonalYear(activeProfile.birthDate, new Date().getFullYear(), language),
+    [activeProfile.birthDate, language],
   );
 
   const latestPalmScan = useMemo(() => {
@@ -98,6 +105,26 @@ export function App() {
       setToastMsg((prev) => (prev === msg ? null : prev));
     }, 2800);
   }, []);
+
+  const handleSelectLanguage = useCallback(
+    (nextLang: AppLanguage) => {
+      setSettings((prev) => {
+        const next = { ...prev, language: nextLang };
+        saveSettings(next);
+        return next;
+      });
+      showToast(
+        nextLang === 'Hindi'
+          ? 'भाषा हिन्दी में बदल दी गई है'
+          : 'Language switched to English',
+      );
+    },
+    [showToast],
+  );
+
+  const handleToggleLanguage = useCallback(() => {
+    handleSelectLanguage(language === 'English' ? 'Hindi' : 'English');
+  }, [handleSelectLanguage, language]);
 
   const navigate = useCallback(
     (target: ScreenId) => {
@@ -124,7 +151,11 @@ export function App() {
     saveProfile(newProfile);
     setNavStack([]);
     setScreen('home');
-    showToast(`Welcome, ${newProfile.name.split(' ')[0]}! Your chart is aligned.`);
+    showToast(
+      language === 'Hindi'
+        ? `स्वागत है, ${newProfile.name.split(' ')[0]}! आपका चार्ट तैयार है।`
+        : `Welcome, ${newProfile.name.split(' ')[0]}! Your chart is aligned.`,
+    );
   };
 
   const handleUpdateProfile = (updated: UserProfile) => {
@@ -148,7 +179,7 @@ export function App() {
       return next;
     });
     if (selectedPalmId === id) setSelectedPalmId(null);
-    showToast('Palm scan removed.');
+    showToast(language === 'Hindi' ? 'हस्तरेखा स्कैन हटाया गया।' : 'Palm scan removed.');
   };
 
   const handleSaveCompat = (res: CompatibilityResult) => {
@@ -181,7 +212,15 @@ export function App() {
       const exists = prev.includes(aff);
       const next = exists ? prev.filter((a) => a !== aff) : [aff, ...prev];
       saveAffirmations(next);
-      showToast(exists ? 'Affirmation removed.' : 'Affirmation saved to My Reports!');
+      showToast(
+        exists
+          ? language === 'Hindi'
+            ? 'संकल्प हटाया गया।'
+            : 'Affirmation removed.'
+          : language === 'Hindi'
+            ? 'संकल्प सहेजा गया!'
+            : 'Affirmation saved to My Reports!',
+      );
       return next;
     });
   };
@@ -206,24 +245,48 @@ export function App() {
     setStoredProfile(null);
     setNavStack([]);
     setScreen('welcome');
-    showToast('Signed out of NumeriSync.');
+    showToast(language === 'Hindi' ? 'NumeriSync से लॉग आउट हो गए।' : 'Signed out of NumeriSync.');
   };
+
+  const langBadgeToggle = (
+    <button
+      type="button"
+      onClick={handleToggleLanguage}
+      aria-label="Switch language"
+      className="flex h-9 items-center gap-1 rounded-full border border-[#e6b873]/30 bg-[#141126]/80 px-2.5 text-[11px] font-semibold text-[#f4cf8a] transition hover:border-[#e6b873]/65"
+    >
+      <span className={language === 'English' ? 'text-[#f6d89c]' : 'text-[#8e859e]'}>EN</span>
+      <span className="text-[#685f78]">/</span>
+      <span className={language === 'Hindi' ? 'text-[#f6d89c]' : 'text-[#8e859e]'}>हिं</span>
+    </button>
+  );
 
   let title: string | undefined;
   let rightAction: React.ReactNode | undefined;
 
   switch (screen) {
     case 'onboarding':
-      title = 'Cosmic Setup';
+      title = strings.setupTitle;
+      rightAction = langBadgeToggle;
       break;
     case 'report':
       title = strings.numerologyReport;
       rightAction = (
-        <ReportShareButton profile={activeProfile} chart={chart} onToast={showToast} />
+        <ReportShareButton
+          profile={activeProfile}
+          chart={chart}
+          strings={strings}
+          onToast={showToast}
+        />
       );
+      break;
+    case 'detailed-report':
+      title = strings.detailedReport;
+      rightAction = langBadgeToggle;
       break;
     case 'palm':
       title = strings.palmReading;
+      rightAction = langBadgeToggle;
       break;
     case 'daily':
       title = strings.dailyInsights;
@@ -240,12 +303,14 @@ export function App() {
       break;
     case 'compatibility':
       title = strings.compatibility;
+      rightAction = langBadgeToggle;
       break;
     case 'personal-year':
       title = strings.personalYear;
+      rightAction = langBadgeToggle;
       break;
     case 'ai-guide':
-      title = `${strings.aiGuide}`;
+      title = strings.aiGuide;
       rightAction = (
         <span className="rounded-full border border-[#e6b873]/45 bg-[#e6b873]/18 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#f6d89c]">
           Beta
@@ -267,6 +332,7 @@ export function App() {
       break;
     case 'reports':
       title = strings.myReports;
+      rightAction = langBadgeToggle;
       break;
     default:
       title = undefined;
@@ -282,6 +348,8 @@ export function App() {
         rightAction={rightAction}
         profile={activeProfile}
         theme={settings.theme}
+        language={language}
+        onToggleLanguage={handleToggleLanguage}
         strings={strings}
         notifications={notifications}
         onMarkAllNotificationsRead={handleMarkAllNotifsRead}
@@ -291,12 +359,19 @@ export function App() {
         showBottomNav={screen === 'home' || screen === 'reports'}
       >
         {screen === 'welcome' && (
-          <WelcomeScreen onGetStarted={() => navigate('onboarding')} />
+          <WelcomeScreen
+            language={language}
+            strings={strings}
+            onSelectLanguage={handleSelectLanguage}
+            onGetStarted={() => navigate('onboarding')}
+          />
         )}
 
         {screen === 'onboarding' && (
           <OnboardingScreen
             initialProfile={storedProfile}
+            language={language}
+            strings={strings}
             onComplete={handleCompleteOnboarding}
           />
         )}
@@ -316,6 +391,22 @@ export function App() {
           <ReportScreen
             profile={activeProfile}
             chart={chart}
+            strings={strings}
+            onNavigate={navigate}
+            onToast={showToast}
+          />
+        )}
+
+        {screen === 'detailed-report' && (
+          <DetailedReportScreen
+            profile={activeProfile}
+            chart={chart}
+            daily={dailyInsight}
+            personalYear={personalYear}
+            latestPalm={latestPalmScan}
+            latestCompatibility={compatHistory[0] ?? null}
+            language={language}
+            strings={strings}
             onNavigate={navigate}
             onToast={showToast}
           />
@@ -325,6 +416,7 @@ export function App() {
           <PalmReadingScreen
             latestScan={latestPalmScan}
             defaultHand={activeProfile.dominantHand}
+            language={language}
             strings={strings}
             onSaveScan={handleSavePalmScan}
             onToast={showToast}
@@ -334,6 +426,8 @@ export function App() {
         {screen === 'daily' && (
           <DailyInsightsScreen
             profile={activeProfile}
+            language={language}
+            strings={strings}
             selectedDate={dailyDate}
             onChangeDate={setDailyDate}
             savedAffirmations={savedAffirmations}
@@ -344,12 +438,20 @@ export function App() {
         {screen === 'compatibility' && (
           <CompatibilityScreen
             profile={activeProfile}
+            language={language}
+            strings={strings}
             onSaveResult={handleSaveCompat}
             onToast={showToast}
           />
         )}
 
-        {screen === 'personal-year' && <PersonalYearScreen profile={activeProfile} />}
+        {screen === 'personal-year' && (
+          <PersonalYearScreen
+            profile={activeProfile}
+            language={language}
+            strings={strings}
+          />
+        )}
 
         {screen === 'ai-guide' && (
           <AiGuideScreen
@@ -360,7 +462,10 @@ export function App() {
               personalYear,
               latestPalm: latestPalmScan,
               latestCompatibility: compatHistory[0] ?? null,
+              lang: language,
             }}
+            language={language}
+            strings={strings}
             messages={chatMessages}
             onUpdateMessages={handleUpdateMessages}
           />
@@ -370,7 +475,7 @@ export function App() {
           <ProfileScreen
             profile={activeProfile}
             chart={chart}
-            settings={settings}
+            settings={{ ...settings, language }}
             strings={strings}
             onUpdateProfile={handleUpdateProfile}
             onUpdateSettings={handleUpdateSettings}
@@ -389,6 +494,8 @@ export function App() {
             palmScans={palmScans}
             compatibilityHistory={compatHistory}
             savedAffirmations={savedAffirmations}
+            language={language}
+            strings={strings}
             onNavigate={navigate}
             onSelectPalmScan={(scan) => setSelectedPalmId(scan.id)}
             onDeletePalmScan={handleDeletePalmScan}
@@ -400,7 +507,7 @@ export function App() {
       {toastMsg && (
         <div
           role="status"
-          className="pointer-events-none fixed left-1/2 top-20 z-[60] max-w-[340px] -translate-x-1/2 whitespace-nowrap rounded-full border border-[#e6b873]/55 bg-[#151128]/95 px-4 py-2 text-xs font-medium text-[#f7da9d] shadow-[0_8px_30px_rgba(0,0,0,0.7)] backdrop-blur-md"
+          className="pointer-events-none fixed left-1/2 top-4 z-[60] max-w-[340px] -translate-x-1/2 whitespace-nowrap rounded-full border border-[#e6b873]/55 bg-[#151128]/95 px-4 py-2 text-xs font-medium text-[#f7da9d] shadow-[0_8px_30px_rgba(0,0,0,0.7)] backdrop-blur-md"
         >
           {toastMsg}
         </div>

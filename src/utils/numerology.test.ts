@@ -89,4 +89,40 @@ describe('Pythagorean Numerology Engine', () => {
     });
     expect(careerResp.content).toContain('Personal Year 5');
   });
+
+  it('computes all 6 core chart numbers and full Hindi localization', () => {
+    const chartHi = calculateFullChart(DEMO_PROFILE.name, DEMO_PROFILE.birthDate, 'Hindi');
+    expect(chartHi.lifePath.number).toBe(7);
+    expect(chartHi.lifePath.title).toContain('खोजी');
+    expect(chartHi.birthday.number).toBe(8);
+    expect(chartHi.maturity.number).toBe(6); // 7 + 8 = 15 -> 6
+
+    const pyHi = calculatePersonalYear(DEMO_PROFILE.birthDate, 2026, 'Hindi');
+    expect(pyHi.personalYearNumber).toBe(5);
+    expect(pyHi.monthlyForecasts[0].monthName).toBe('जनवरी');
+
+    const dailyHi = calculateDailyInsight(DEMO_PROFILE.birthDate, new Date(2026, 11, 7), 'Hindi');
+    expect(dailyHi.headline).toContain('ब्रह्मांडीय');
+
+    const compatHi = calculateCompatibility(
+      DEMO_PROFILE.name,
+      DEMO_PROFILE.birthDate,
+      'Partner',
+      '1994-01-06',
+      'Hindi',
+    );
+    expect(compatHi.score).toBe(82);
+    expect(compatHi.verdict).toContain('जोड़ी');
+
+    const aiHi = generateAiGuideResponse('मेरा जीवन पथ अंक क्या दर्शाता है?', {
+      profile: DEMO_PROFILE,
+      chart: chartHi,
+      daily: dailyHi,
+      personalYear: pyHi,
+      latestPalm: null,
+      latestCompatibility: compatHi,
+      lang: 'Hindi',
+    });
+    expect(aiHi.content).toContain('जीवन पथ 7');
+  });
 });

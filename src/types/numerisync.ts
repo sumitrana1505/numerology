@@ -3,6 +3,7 @@ export type ScreenId =
   | 'onboarding'
   | 'home'
   | 'report'
+  | 'detailed-report'
   | 'palm'
   | 'daily'
   | 'compatibility'
@@ -17,7 +18,7 @@ export type HandSide = 'left' | 'right';
 
 export type PalmLineKey = 'heart' | 'head' | 'life' | 'fate';
 
-export type AppLanguage = 'English' | 'Hindi' | 'Spanish';
+export type AppLanguage = 'English' | 'Hindi';
 
 export type AppTheme = 'Midnight Gold' | 'Nebula Violet' | 'Obsidian Starlight';
 
@@ -54,10 +55,15 @@ export interface FullNumerologyChart {
   expression: NumberArchetype;
   soulUrge: NumberArchetype;
   personality: NumberArchetype;
+  birthday: NumberArchetype;
+  maturity: NumberArchetype;
   calculations: {
     lifePath: CalculationStep;
     expression: CalculationStep;
     soulUrge: CalculationStep;
+    personality: CalculationStep;
+    birthday: CalculationStep;
+    maturity: CalculationStep;
   };
 }
 

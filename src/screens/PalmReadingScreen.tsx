@@ -18,8 +18,13 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import type { HandSide, PalmLineKey, PalmScanResult } from '../types/numerisync';
-import type { UiStrings } from '../utils/i18n';
+import type { AppLanguage, HandSide, PalmLineKey, PalmScanResult } from '../types/numerisync';
+import {
+  formatHandElement,
+  formatHandSide,
+  formatPalmLineName,
+  type UiStrings,
+} from '../utils/i18n';
 import {
   analyzePalmImage,
   createSamplePalmDataUrl,
@@ -32,6 +37,7 @@ import { CosmicModal } from '../components/CosmicModal';
 interface PalmReadingScreenProps {
   latestScan: PalmScanResult | null;
   defaultHand: HandSide;
+  language: AppLanguage;
   strings: UiStrings;
   onSaveScan: (scan: PalmScanResult) => void;
   onToast: (msg: string) => void;
@@ -62,6 +68,7 @@ function getLineIcon(key: PalmLineKey) {
 export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
   latestScan,
   defaultHand,
+  language,
   strings,
   onSaveScan,
   onToast,
@@ -311,11 +318,11 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               key={side}
               type="button"
               onClick={() => setHandSide(side)}
-              className={`rounded-full px-3 py-1 text-[11px] font-semibold capitalize transition ${
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
                 handSide === side ? 'gold-cta-btn' : 'text-[#bdb4c7] hover:text-[#faf4ea]'
               }`}
             >
-              {side} Palm
+              {side === 'right' ? strings.rightPalm : strings.leftPalm}
             </button>
           ))}
         </div>
@@ -327,7 +334,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
             className="inline-flex items-center gap-1.5 rounded-full border border-[#e6b873]/25 bg-[#120f24]/85 px-3 py-1.5 text-[11px] font-medium text-[#e6b873] transition hover:border-[#e6b873]/55"
           >
             {showOverlayLines ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            <span>{showOverlayLines ? 'Lines On' : 'Lines Off'}</span>
+            <span>{showOverlayLines ? strings.linesOn : strings.linesOff}</span>
           </button>
         )}
       </div>
@@ -498,7 +505,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               className="gold-cta-btn flex flex-1 items-center justify-center gap-2 rounded-full py-2.5 text-xs font-semibold disabled:opacity-60"
             >
               <Camera className="h-4 w-4" />
-              <span>Capture & Scan</span>
+              <span>{strings.captureAndScan}</span>
             </button>
 
             <button
@@ -558,7 +565,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               className="flex items-center justify-center gap-1.5 rounded-full border border-[#e6b873]/35 bg-[#151228]/90 py-2.5 text-xs font-semibold text-[#f3d194] transition hover:border-[#e6b873]/70 disabled:opacity-60"
             >
               <Upload className="h-3.5 w-3.5" />
-              <span>Upload Photo</span>
+              <span>{strings.uploadPhoto}</span>
             </button>
           </div>
 
@@ -577,7 +584,9 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               className="inline-flex items-center gap-1 text-[#e6b873] hover:underline"
             >
               <Hand className="h-3 w-3" />
-              <span className="capitalize">Re-scan Sample {handSide} Palm</span>
+              <span>
+                {strings.rescanSamplePrefix} {formatHandSide(handSide, language)} {strings.palmLabel}
+              </span>
             </button>
           </div>
         </div>
@@ -599,7 +608,8 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               {strings.yourPalmAnalysis}
             </h2>
             <span className="rounded-full border border-[#e6b873]/30 bg-[#e6b873]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#f2cb85]">
-              {activeScan.handElement} Hand · {activeScan.overallHarmonyScore}%
+              {formatHandElement(activeScan.handElement, language)} {strings.handWord} ·{' '}
+              {activeScan.overallHarmonyScore}%
             </span>
           </div>
 
@@ -621,7 +631,9 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold text-[#faf3e6]">{line.name}</span>
+                      <span className="text-[14px] font-semibold text-[#faf3e6]">
+                        {formatPalmLineName(key, language)}
+                      </span>
                       <span className="text-[11px] font-semibold text-[#e6b873]">{line.score}%</span>
                     </div>
                     <p className="mt-0.5 text-[12px] text-[#c3bad0]">{line.shortSummary}</p>
@@ -647,13 +659,13 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
         <CosmicModal
           open={showDetailedModal}
           onClose={() => setShowDetailedModal(false)}
-          title="Detailed Palmistry Report"
-          subtitle={`${activeScan.handSide === 'right' ? 'Right' : 'Left'} Hand · ${activeScan.handElement} Element · ${activeScan.lightingQuality}`}
+          title={strings.detailedPalmistryReport}
+          subtitle={`${formatHandSide(activeScan.handSide, language)} ${strings.handWord} · ${formatHandElement(activeScan.handElement, language)} ${strings.elementWord} · ${activeScan.lightingQuality}`}
         >
           <div className="mb-4 rounded-2xl border border-[#e6b873]/30 bg-[#151128] p-3.5">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-                  Overall Palm Harmony
+                  {strings.overallPalmHarmony}
                 </span>
                 <span className="font-cosmic text-2xl font-bold text-[#f6d89c]">
                   {activeScan.overallHarmonyScore}%
@@ -675,16 +687,18 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         {getLineIcon(key)}
-                        <span className="text-sm font-semibold text-[#faf3e6]">{line.name}</span>
+                        <span className="text-sm font-semibold text-[#faf3e6]">
+                          {formatPalmLineName(key, language)}
+                        </span>
                       </div>
                       <span className="text-xs font-semibold text-[#e6b873]">{line.score}%</span>
                     </div>
                     <div className="mt-1.5 flex gap-2 text-[10.5px] text-[#afa6bd]">
                       <span className="rounded-full border border-white/10 px-2 py-0.5">
-                        Length: {line.lengthLabel}
+                        {strings.lengthWord}: {line.lengthLabel}
                       </span>
                       <span className="rounded-full border border-white/10 px-2 py-0.5">
-                        Clarity: {line.clarityLabel}
+                        {strings.clarityWord}: {line.clarityLabel}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-[#cfc6d8]">
@@ -697,7 +711,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
 
             <div className="mt-4">
               <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-                Planetary Mounts
+                {strings.planetaryMounts}
               </h4>
               <div className="grid grid-cols-2 gap-2">
                 {activeScan.mounts.map((m) => (

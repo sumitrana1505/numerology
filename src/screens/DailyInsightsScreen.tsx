@@ -1,11 +1,14 @@
 import React, { useRef } from 'react';
 import { Bookmark, Calendar, ChevronLeft, ChevronRight, Clover, Gem, Leaf, Sparkles } from 'lucide-react';
-import type { UserProfile } from '../types/numerisync';
+import type { AppLanguage, UserProfile } from '../types/numerisync';
+import type { UiStrings } from '../utils/i18n';
 import { calculateDailyInsight } from '../utils/numerology';
 import { CosmicSunArt } from '../components/CosmicArtwork';
 
 interface DailyInsightsScreenProps {
   profile: UserProfile;
+  language: AppLanguage;
+  strings: UiStrings;
   selectedDate: Date;
   onChangeDate: (date: Date) => void;
   savedAffirmations: string[];
@@ -14,13 +17,15 @@ interface DailyInsightsScreenProps {
 
 export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
   profile,
+  language,
+  strings,
   selectedDate,
   onChangeDate,
   savedAffirmations,
   onToggleSaveAffirmation,
 }) => {
   const dateInputRef = useRef<HTMLInputElement | null>(null);
-  const insight = calculateDailyInsight(profile.birthDate, selectedDate);
+  const insight = calculateDailyInsight(profile.birthDate, selectedDate, language);
   const isSaved = savedAffirmations.includes(insight.affirmation);
 
   const shiftDay = (delta: number) => {
@@ -82,7 +87,7 @@ export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
       <div className="text-center">
         <span className="inline-flex items-center gap-1 rounded-full border border-[#e6b873]/25 bg-[#e6b873]/10 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#e8bd7c]">
           <Sparkles className="h-3 w-3" />
-          Personal Day {insight.personalDayNumber}
+          {strings.personalDay} {insight.personalDayNumber}
         </span>
         <h2 className="font-cosmic mt-1.5 text-[24px] font-semibold text-[#faf3e6]">
           {insight.headline}
@@ -98,7 +103,7 @@ export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
           <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
             <Clover className="h-5 w-5" />
           </div>
-          <div className="text-[11px] font-medium text-[#bdb3c7]">Lucky Number</div>
+          <div className="text-[11px] font-medium text-[#bdb3c7]">{strings.luckyNumber}</div>
           <div className="font-cosmic mt-1 flex h-7 items-center justify-center text-2xl font-bold leading-none text-[#faf3e6]">
             {insight.luckyNumber}
           </div>
@@ -112,7 +117,7 @@ export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
               boxShadow: `0 0 18px ${insight.luckyColorHex}88`,
             }}
           />
-          <div className="text-[11px] font-medium text-[#bdb3c7]">Lucky Color</div>
+          <div className="text-[11px] font-medium text-[#bdb3c7]">{strings.luckyColor}</div>
           <div className="mt-1 flex h-7 items-center justify-center text-xs font-semibold leading-tight text-[#faf3e6]">
             {insight.luckyColor}
           </div>
@@ -122,7 +127,7 @@ export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
           <div className="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-purple-500/18 text-purple-300">
             <Gem className="h-5 w-5" />
           </div>
-          <div className="text-[11px] font-medium text-[#bdb3c7]">Lucky Gem</div>
+          <div className="text-[11px] font-medium text-[#bdb3c7]">{strings.luckyGem}</div>
           <div className="mt-1 flex h-7 items-center justify-center text-xs font-semibold leading-tight text-[#faf3e6]">
             {insight.luckyGem}
           </div>
@@ -132,7 +137,7 @@ export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
       {/* Daily Guidance Snippet */}
       <div className="cosmic-card rounded-2xl p-4">
         <div className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-          Guidance Focus
+          {strings.guidanceFocus}
         </div>
         <p className="mt-1 text-xs leading-relaxed text-[#d4cbdd]">{insight.guidanceSnippet}</p>
       </div>
@@ -144,7 +149,7 @@ export const DailyInsightsScreen: React.FC<DailyInsightsScreenProps> = ({
             <Leaf className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-sm font-semibold text-[#faf3e6]">Affirmation</div>
+            <div className="text-sm font-semibold text-[#faf3e6]">{strings.affirmation}</div>
             <p className="mt-1 text-xs italic leading-relaxed text-[#d3cadc]">
               “{insight.affirmation}”
             </p>

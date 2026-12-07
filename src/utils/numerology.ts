@@ -1,4 +1,5 @@
 import type {
+  AppLanguage,
   CompatibilityDimension,
   CompatibilityResult,
   DailyInsight,
@@ -7,6 +8,13 @@ import type {
   PersonalMonthForecast,
   PersonalYearForecast,
 } from '../types/numerisync';
+import {
+  ARCHETYPES_HI,
+  DAILY_INSIGHT_HI,
+  MONTH_NAMES_HI,
+  MONTH_THEMES_HI,
+  PERSONAL_YEAR_HI,
+} from './numerologyHi';
 
 const PYTHAGOREAN_MAP: Record<string, number> = {
   A: 1, J: 1, S: 1,
@@ -211,8 +219,9 @@ export const NUMBER_ARCHETYPES: Record<number, NumberArchetype> = {
   },
 };
 
-export function getArchetype(num: number): NumberArchetype {
-  return NUMBER_ARCHETYPES[num] ?? NUMBER_ARCHETYPES[reduceNumber(num, false)];
+export function getArchetype(num: number, lang: AppLanguage = 'English'): NumberArchetype {
+  const dict = lang === 'Hindi' ? ARCHETYPES_HI : NUMBER_ARCHETYPES;
+  return dict[num] ?? dict[reduceNumber(num, false)];
 }
 
 export function calculateLifePath(birthDate: string): {
@@ -308,35 +317,74 @@ function calculateNameNumber(
   return { number: finalNumber, steps, rawTotal };
 }
 
-export function calculateFullChart(name: string, birthDate: string): FullNumerologyChart {
+export function calculateFullChart(
+  name: string,
+  birthDate: string,
+  lang: AppLanguage = 'English',
+): FullNumerologyChart {
   const lp = calculateLifePath(birthDate);
   const expr = calculateNameNumber(name, 'all');
   const soul = calculateNameNumber(name, 'vowels');
   const pers = calculateNameNumber(name, 'consonants');
 
+  const dayMatch = /^\d{4}-\d{2}-(\d{2})$/.exec(birthDate.trim());
+  const rawDay = dayMatch ? Number(dayMatch[1]) : 8;
+  const bdayNum = reduceNumber(rawDay, true);
+  const bdaySteps = [
+    `Day of Birth: ${rawDay}${rawDay !== bdayNum ? ` -> ${String(rawDay).split('').join(' + ')} = ${bdayNum}` : ''}`,
+  ];
+
+  const matRaw = lp.number + expr.number;
+  const matNum = reduceNumber(matRaw, true);
+  const matSteps = [
+    `Life Path (${lp.number}) + Expression (${expr.number}) = ${matRaw}${
+      matRaw !== matNum ? ` -> ${matNum}` : ''
+    }`,
+  ];
+
   return {
-    lifePath: getArchetype(lp.number),
-    expression: getArchetype(expr.number),
-    soulUrge: getArchetype(soul.number),
-    personality: getArchetype(pers.number),
+    lifePath: getArchetype(lp.number, lang),
+    expression: getArchetype(expr.number, lang),
+    soulUrge: getArchetype(soul.number, lang),
+    personality: getArchetype(pers.number, lang),
+    birthday: getArchetype(bdayNum, lang),
+    maturity: getArchetype(matNum, lang),
     calculations: {
       lifePath: {
-        label: 'Life Path Calculation',
+        label: lang === 'Hindi' ? 'जीवन पथ गणना' : 'Life Path Calculation',
         steps: lp.steps,
         rawTotal: lp.rawTotal,
         finalNumber: lp.number,
       },
       expression: {
-        label: 'Expression Number Calculation',
+        label: lang === 'Hindi' ? 'अभिव्यक्ति अंक गणना' : 'Expression Number Calculation',
         steps: expr.steps,
         rawTotal: expr.rawTotal,
         finalNumber: expr.number,
       },
       soulUrge: {
-        label: 'Soul Urge Calculation',
+        label: lang === 'Hindi' ? 'आत्मा की इच्छा गणना' : 'Soul Urge Calculation',
         steps: soul.steps,
         rawTotal: soul.rawTotal,
         finalNumber: soul.number,
+      },
+      personality: {
+        label: lang === 'Hindi' ? 'व्यक्तित्व अंक गणना' : 'Personality Number Calculation',
+        steps: pers.steps,
+        rawTotal: pers.rawTotal,
+        finalNumber: pers.number,
+      },
+      birthday: {
+        label: lang === 'Hindi' ? 'जन्मदिन अंक गणना' : 'Birthday Number Calculation',
+        steps: bdaySteps,
+        rawTotal: rawDay,
+        finalNumber: bdayNum,
+      },
+      maturity: {
+        label: lang === 'Hindi' ? 'परिपक्वता अंक गणना' : 'Maturity Number Calculation',
+        steps: matSteps,
+        rawTotal: matRaw,
+        finalNumber: matNum,
       },
     },
   };
@@ -434,7 +482,11 @@ const MONTH_THEMES: Record<number, { theme: string; focus: string }> = {
   9: { theme: 'Graceful Release', focus: 'Clear clutter and complete unfinished loops.' },
 };
 
-export function calculatePersonalYear(birthDate: string, targetYear = new Date().getFullYear()): PersonalYearForecast {
+export function calculatePersonalYear(
+  birthDate: string,
+  targetYear = new Date().getFullYear(),
+  lang: AppLanguage = 'English',
+): PersonalYearForecast {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(birthDate.trim());
   const month = match ? Number(match[2]) : 5;
   const day = match ? Number(match[3]) : 8;
@@ -447,12 +499,15 @@ export function calculatePersonalYear(birthDate: string, targetYear = new Date()
     false,
   );
 
-  const copy = PERSONAL_YEAR_COPY[personalYearNumber] ?? PERSONAL_YEAR_COPY[5];
+  const yearDict = lang === 'Hindi' ? PERSONAL_YEAR_HI : PERSONAL_YEAR_COPY;
+  const copy = yearDict[personalYearNumber] ?? yearDict[5];
+  const mNames = lang === 'Hindi' ? MONTH_NAMES_HI : MONTH_NAMES;
+  const mThemes = lang === 'Hindi' ? MONTH_THEMES_HI : MONTH_THEMES;
 
-  const monthlyForecasts: PersonalMonthForecast[] = MONTH_NAMES.map((monthName, idx) => {
+  const monthlyForecasts: PersonalMonthForecast[] = mNames.map((monthName, idx) => {
     const monthIndex = idx + 1;
     const personalMonthNumber = reduceNumber(personalYearNumber + monthIndex, false);
-    const mt = MONTH_THEMES[personalMonthNumber] ?? MONTH_THEMES[1];
+    const mt = mThemes[personalMonthNumber] ?? mThemes[1];
     return {
       monthIndex,
       monthName,
@@ -565,21 +620,30 @@ const DAILY_INSIGHT_DATA: Record<
   },
 };
 
-export function calculateDailyInsight(birthDate: string, targetDate = new Date()): DailyInsight {
+export function calculateDailyInsight(
+  birthDate: string,
+  targetDate = new Date(),
+  lang: AppLanguage = 'English',
+): DailyInsight {
   const year = targetDate.getFullYear();
   const month = targetDate.getMonth() + 1;
   const day = targetDate.getDate();
 
-  const py = calculatePersonalYear(birthDate, year).personalYearNumber;
+  const py = calculatePersonalYear(birthDate, year, lang).personalYearNumber;
   const personalDayNumber = reduceNumber(
     py + reduceNumber(month, false) + reduceNumber(day, false),
     false,
   );
 
   const lifePathNum = calculateLifePath(birthDate).number;
-  const data = DAILY_INSIGHT_DATA[personalDayNumber] ?? DAILY_INSIGHT_DATA[7];
+  const baseData = DAILY_INSIGHT_DATA[personalDayNumber] ?? DAILY_INSIGHT_DATA[7];
+  const hiData = DAILY_INSIGHT_HI[personalDayNumber] ?? DAILY_INSIGHT_HI[7];
+  const data = lang === 'Hindi' ? { ...baseData, ...hiData } : baseData;
 
-  const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const monthsShort =
+    lang === 'Hindi'
+      ? ['जन', 'फ़र', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अग', 'सित', 'अक्टू', 'नव', 'दिस']
+      : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const formattedDate = `${day} ${monthsShort[month - 1]}, ${year}`;
   const dateIso = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
@@ -616,6 +680,7 @@ export function calculateCompatibility(
   userBirthDate: string,
   partnerName: string,
   partnerBirthDate: string,
+  lang: AppLanguage = 'English',
 ): CompatibilityResult {
   const userNumber = calculateLifePath(userBirthDate).number;
   const partnerNumber = calculateLifePath(partnerBirthDate).number;
@@ -639,45 +704,66 @@ export function calculateCompatibility(
     score = 82;
   }
 
-  let verdict = 'Harmonious Cosmic Match';
-  let summary = 'A highly compatible match! You both bring balance and growth to each other’s lives.';
+  const isHi = lang === 'Hindi';
+  let verdict = isHi ? 'संतुलित ब्रह्मांडीय मिलान' : 'Harmonious Cosmic Match';
+  let summary = isHi
+    ? 'अत्यंत अनुकूल जोड़ी! आप दोनों एक-दूसरे के जीवन में संतुलन और विकास लाते हैं।'
+    : 'A highly compatible match! You both bring balance and growth to each other’s lives.';
+
   if (score >= 90) {
-    verdict = 'Soul-Aligned Synergy';
-    summary = 'An extraordinary cosmic bond! Your natural rhythms amplify joy, trust and shared purpose.';
+    verdict = isHi ? 'आत्मिक तालमेल' : 'Soul-Aligned Synergy';
+    summary = isHi
+      ? 'एक अद्भुत ब्रह्मांडीय बंधन! आपकी स्वाभाविक ऊर्जा आनंद, विश्वास और साझा उद्देश्य को बढ़ाती है।'
+      : 'An extraordinary cosmic bond! Your natural rhythms amplify joy, trust and shared purpose.';
   } else if (score >= 80) {
-    verdict = 'Highly Compatible Match';
-    summary = 'A highly compatible match! You both bring balance and growth to each other’s lives.';
+    verdict = isHi ? 'उत्कृष्ट अनुकूल जोड़ी' : 'Highly Compatible Match';
+    summary = isHi
+      ? 'अत्यंत अनुकूल जोड़ी! आप दोनों एक-दूसरे के जीवन में संतुलन और विकास लाते हैं।'
+      : 'A highly compatible match! You both bring balance and growth to each other’s lives.';
   } else if (score >= 70) {
-    verdict = 'Balanced Growth Connection';
-    summary = 'A complementary pairing with meaningful sparks — curiosity and clear dialogue unlock your best magic.';
+    verdict = isHi ? 'संतुलित विकास संबंध' : 'Balanced Growth Connection';
+    summary = isHi
+      ? 'एक पूरक जोड़ी जिसमें सुंदर आकर्षण है — जिज्ञासा और स्पष्ट संवाद से संबंध खिलते हैं।'
+      : 'A complementary pairing with meaningful sparks — curiosity and clear dialogue unlock your best magic.';
   } else {
-    verdict = 'Dynamic Catalyst Pairing';
-    summary = 'Contrasting energies create powerful growth lessons when approached with patience and respect.';
+    verdict = isHi ? 'प्रेरणादायक गतिशील जोड़ी' : 'Dynamic Catalyst Pairing';
+    summary = isHi
+      ? 'विपरीत ऊर्जा धैर्य और सम्मान के साथ गहरे जीवन सबक और विकास लाती है।'
+      : 'Contrasting energies create powerful growth lessons when approached with patience and respect.';
   }
 
-  const userArch = getArchetype(userNumber);
-  const partnerArch = getArchetype(partnerNumber);
+  const userArch = getArchetype(userNumber, lang);
+  const partnerArch = getArchetype(partnerNumber, lang);
+  const displayPartner = partnerName.trim() || (isHi ? 'साथी' : 'Partner');
 
   const dimensions: CompatibilityDimension[] = [
     {
-      label: 'Emotional Harmony',
+      label: isHi ? 'भावनात्मक सामंजस्य' : 'Emotional Harmony',
       score: Math.min(98, Math.max(60, score + ((uBase + pBase) % 5) - 1)),
-      insight: `${userArch.title} depth meets ${partnerArch.title} warmth, creating heartfelt understanding.`,
+      insight: isHi
+        ? `${userArch.title} की गहराई और ${partnerArch.title} की गर्मजोशी मिलकर आत्मीय समझ बनाते हैं।`
+        : `${userArch.title} depth meets ${partnerArch.title} warmth, creating heartfelt understanding.`,
     },
     {
-      label: 'Communication & Mind',
+      label: isHi ? 'संवाद और विचार' : 'Communication & Mind',
       score: Math.min(99, Math.max(62, score + ((uBase * pBase) % 7) - 2)),
-      insight: 'Conversations flow naturally when both perspectives are heard without rushing.',
+      insight: isHi
+        ? 'जब दोनों एक-दूसरे का दृष्टिकोण धैर्य से सुनते हैं तो संवाद सहज प्रवाहित होता है।'
+        : 'Conversations flow naturally when both perspectives are heard without rushing.',
     },
     {
-      label: 'Values & Life Purpose',
+      label: isHi ? 'मूल्य और जीवन उद्देश्य' : 'Values & Life Purpose',
       score: Math.min(96, Math.max(58, score - ((Math.abs(uBase - pBase)) % 6) + 2)),
-      insight: 'Shared appreciation for authenticity keeps long-term goals pointing in the same direction.',
+      insight: isHi
+        ? 'सच्चाई के प्रति साझा सम्मान दीर्घकालिक लक्ष्यों को एक दिशा में रखता है।'
+        : 'Shared appreciation for authenticity keeps long-term goals pointing in the same direction.',
     },
     {
-      label: 'Romantic Chemistry',
+      label: isHi ? 'रोमांटिक आकर्षण' : 'Romantic Chemistry',
       score: Math.min(99, Math.max(65, score + ((uBase + 2 * pBase) % 6) - 1)),
-      insight: 'Intriguing contrast keeps attraction fresh and inspires mutual curiosity.',
+      insight: isHi
+        ? 'दिलचस्प विविधता आकर्षण को ताज़ा रखती है और आपसी जिज्ञासा बढ़ाती है।'
+        : 'Intriguing contrast keeps attraction fresh and inspires mutual curiosity.',
     },
   ];
 
@@ -685,18 +771,26 @@ export function calculateCompatibility(
     id: `compat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     createdAt: new Date().toISOString(),
     userNumber,
-    partnerName: partnerName.trim() || 'Partner',
+    partnerName: displayPartner,
     partnerBirthDate,
     partnerNumber,
     score,
     verdict,
     summary,
     dimensions,
-    strengths: [
-      `${userArch.traits[0]} intuition paired with ${partnerArch.traits[0].toLowerCase()} energy`,
-      'Mutual encouragement for personal evolution',
-      'Strong balance between reflection and shared joy',
-    ],
-    growthAdvice: `Honor ${partnerName.trim() || 'your partner'}'s natural ${partnerArch.title.replace(/^The\s+/i, '')} rhythm while expressing your ${userArch.title.replace(/^The\s+/i, '')} perspective clearly.`,
+    strengths: isHi
+      ? [
+          `${userArch.traits[0]} अंतर्ज्ञान और ${partnerArch.traits[0]} ऊर्जा का सुंदर मेल`,
+          'व्यक्तिगत विकास के लिए आपसी प्रोत्साहन',
+          'चिंतन और साझा आनंद के बीच मजबूत संतुलन',
+        ]
+      : [
+          `${userArch.traits[0]} intuition paired with ${partnerArch.traits[0].toLowerCase()} energy`,
+          'Mutual encouragement for personal evolution',
+          'Strong balance between reflection and shared joy',
+        ],
+    growthAdvice: isHi
+      ? `${displayPartner} की स्वाभाविक ${partnerArch.title} गति का सम्मान करें और अपनी ${userArch.title} भावनाओं को स्पष्टता से व्यक्त करें।`
+      : `Honor ${displayPartner}'s natural ${partnerArch.title.replace(/^The\s+/i, '')} rhythm while expressing your ${userArch.title.replace(/^The\s+/i, '')} perspective clearly.`,
   };
 }
