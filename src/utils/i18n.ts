@@ -352,7 +352,7 @@ const HINDI: UiStrings = {
   storeTab: 'स्टोर',
   moreTab: 'अधिक',
   storeTitle: 'कॉस्मिक स्टोर',
-  comingSoon: 'जल्द आ रहा है (Coming Soon)',
+  comingSoon: 'जल्द आ रहा है',
   storeHeadline: 'पवित्र रत्न, यंत्र और व्यक्तिगत पुस्तकें',
   storeSubtitle:
     'हम आपके जीवन पथ के अनुसार सिद्ध रत्न, प्रिंटेड अंक ज्योतिष रिपोर्ट और आध्यात्मिक सामग्री तैयार कर रहे हैं।',

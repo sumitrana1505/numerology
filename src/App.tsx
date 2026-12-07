@@ -476,15 +476,7 @@ export function App() {
           />
         )}
 
-        {screen === 'store' && (
-          <StoreScreen
-            chart={chart}
-            daily={dailyInsight}
-            language={language}
-            strings={strings}
-            onToast={showToast}
-          />
-        )}
+        {screen === 'store' && <StoreScreen strings={strings} />}
 
         {screen === 'profile' && (
           <ProfileScreen
