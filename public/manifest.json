@@ -1,0 +1,17 @@
+{
+  "name": "NumeriSync — Cosmic Numerology & Palm Reading",
+  "short_name": "NumeriSync",
+  "description": "Discover the numbers behind you with Pythagorean numerology, live camera palm reading, compatibility, and AI guidance.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#07060f",
+  "theme_color": "#e6b873",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
