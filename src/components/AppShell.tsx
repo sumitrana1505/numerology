@@ -10,6 +10,7 @@ import {
   Maximize2,
   Menu,
   Minimize2,
+  ShoppingBag,
   Sparkles,
   User,
   X,
@@ -79,6 +80,7 @@ export const AppShell: React.FC<AppShellProps> = ({
     { id: 'compatibility', label: strings.compatibility, desc: strings.compatibilityScore, icon: <Compass className="h-4 w-4" /> },
     { id: 'personal-year', label: strings.personalYear, desc: strings.monthlyForecast, icon: <LayoutGrid className="h-4 w-4" /> },
     { id: 'ai-guide', label: `${strings.aiGuide} (Beta)`, desc: strings.aiWelcomeSuffix, icon: <Sparkles className="h-4 w-4" /> },
+    { id: 'store', label: strings.storeTitle, desc: strings.comingSoon, icon: <ShoppingBag className="h-4 w-4" /> },
     { id: 'reports', label: strings.myReports, desc: strings.palmScanArchive, icon: <FileBarChart2 className="h-4 w-4" /> },
     { id: 'profile', label: strings.profile, desc: `${strings.language} · ${strings.appearance}`, icon: <User className="h-4 w-4" /> },
   ];
@@ -204,13 +206,13 @@ export const AppShell: React.FC<AppShellProps> = ({
         {showBottomNav && (
           <nav
             aria-label="Primary navigation"
-            className="relative z-20 shrink-0 border-t border-[#e6b873]/20 bg-[#0b0a17]/92 px-4 pb-3 pt-2 backdrop-blur-xl"
+            className="relative z-20 shrink-0 border-t border-[#e6b873]/20 bg-[#0b0a17]/92 px-2 pb-3 pt-2 backdrop-blur-xl"
           >
-            <div className="grid grid-cols-4 items-center gap-1">
+            <div className="grid grid-cols-5 items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => handleGo('home')}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10.5px] font-medium transition ${
                   screen === 'home' ? 'text-[#e8bd7c]' : 'text-[#9e96ad] hover:text-[#e8bd7c]/80'
                 }`}
               >
@@ -221,7 +223,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={() => handleGo('reports')}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10.5px] font-medium transition ${
                   screen === 'reports' || screen === 'report'
                     ? 'text-[#e8bd7c]'
                     : 'text-[#9e96ad] hover:text-[#e8bd7c]/80'
@@ -234,7 +236,7 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={() => handleGo('palm')}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10.5px] font-medium transition ${
                   screen === 'palm' ? 'text-[#e8bd7c]' : 'text-[#9e96ad] hover:text-[#e8bd7c]/80'
                 }`}
               >
@@ -244,8 +246,19 @@ export const AppShell: React.FC<AppShellProps> = ({
 
               <button
                 type="button"
+                onClick={() => handleGo('store')}
+                className={`relative flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10.5px] font-medium transition ${
+                  screen === 'store' ? 'text-[#e8bd7c]' : 'text-[#9e96ad] hover:text-[#e8bd7c]/80'
+                }`}
+              >
+                <ShoppingBag className="h-5 w-5" />
+                <span>{strings.storeTab}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setMoreOpen(true)}
-                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[11px] font-medium transition ${
+                className={`flex flex-col items-center gap-1 rounded-xl py-1.5 text-[10.5px] font-medium transition ${
                   moreOpen || screen === 'profile'
                     ? 'text-[#e8bd7c]'
                     : 'text-[#9e96ad] hover:text-[#e8bd7c]/80'

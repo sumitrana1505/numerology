@@ -43,6 +43,7 @@ import { DailyInsightsScreen } from './screens/DailyInsightsScreen';
 import { CompatibilityScreen } from './screens/CompatibilityScreen';
 import { PersonalYearScreen } from './screens/PersonalYearScreen';
 import { AiGuideScreen } from './screens/AiGuideScreen';
+import { StoreScreen } from './screens/StoreScreen';
 import { MyReportsScreen, ProfileScreen } from './screens/ProfileAndReportsScreens';
 
 export function App() {
@@ -330,6 +331,10 @@ export function App() {
         </button>
       );
       break;
+    case 'store':
+      title = strings.storeTitle;
+      rightAction = langBadgeToggle;
+      break;
     case 'reports':
       title = strings.myReports;
       rightAction = langBadgeToggle;
@@ -356,7 +361,7 @@ export function App() {
         onSelectNotification={handleSelectNotif}
         bgVariant={screen === 'welcome' ? 'welcome' : 'mountains'}
         hideHeader={screen === 'welcome'}
-        showBottomNav={screen === 'home' || screen === 'reports'}
+        showBottomNav={screen === 'home' || screen === 'reports' || screen === 'store'}
       >
         {screen === 'welcome' && (
           <WelcomeScreen
@@ -468,6 +473,16 @@ export function App() {
             strings={strings}
             messages={chatMessages}
             onUpdateMessages={handleUpdateMessages}
+          />
+        )}
+
+        {screen === 'store' && (
+          <StoreScreen
+            chart={chart}
+            daily={dailyInsight}
+            language={language}
+            strings={strings}
+            onToast={showToast}
           />
         )}
 

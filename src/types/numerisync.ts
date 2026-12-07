@@ -9,6 +9,7 @@ export type ScreenId =
   | 'compatibility'
   | 'personal-year'
   | 'ai-guide'
+  | 'store'
   | 'profile'
   | 'reports';
 

@@ -37,7 +37,14 @@ export interface UiStrings {
   homeTab: string;
   reportsTab: string;
   palmTab: string;
+  storeTab: string;
   moreTab: string;
+  storeTitle: string;
+  comingSoon: string;
+  storeHeadline: string;
+  storeSubtitle: string;
+  notifyMeLaunch: string;
+  launchNotified: string;
   exploreNumeriSync: string;
   cosmicAlerts: string;
   dailyAlignmentsSubtitle: string;
@@ -189,7 +196,15 @@ const ENGLISH: UiStrings = {
   homeTab: 'Home',
   reportsTab: 'Reports',
   palmTab: 'Palm',
+  storeTab: 'Store',
   moreTab: 'More',
+  storeTitle: 'Cosmic Store',
+  comingSoon: 'Coming Soon',
+  storeHeadline: 'Sacred Gemstones, Yantras & Custom Readings',
+  storeSubtitle:
+    'We are curating energized crystals, personalized printed numerology books, and spiritual artifacts aligned to your Life Path.',
+  notifyMeLaunch: 'Notify Me at Launch',
+  launchNotified: 'You’re on the Early Access List!',
   exploreNumeriSync: 'Explore NumeriSync',
   cosmicAlerts: 'Cosmic Alerts',
   dailyAlignmentsSubtitle: 'Daily alignments & scan reminders',
@@ -334,7 +349,15 @@ const HINDI: UiStrings = {
   homeTab: 'होम',
   reportsTab: 'रिपोर्ट्स',
   palmTab: 'हस्तरेखा',
+  storeTab: 'स्टोर',
   moreTab: 'अधिक',
+  storeTitle: 'कॉस्मिक स्टोर',
+  comingSoon: 'जल्द आ रहा है (Coming Soon)',
+  storeHeadline: 'पवित्र रत्न, यंत्र और व्यक्तिगत पुस्तकें',
+  storeSubtitle:
+    'हम आपके जीवन पथ के अनुसार सिद्ध रत्न, प्रिंटेड अंक ज्योतिष रिपोर्ट और आध्यात्मिक सामग्री तैयार कर रहे हैं।',
+  notifyMeLaunch: 'लॉन्च होने पर सूचित करें',
+  launchNotified: 'आप अर्ली एक्सेस सूची में शामिल हैं!',
   exploreNumeriSync: 'NumeriSync एक्सप्लोर करें',
   cosmicAlerts: 'ब्रह्मांडीय सूचनाएं',
   dailyAlignmentsSubtitle: 'दैनिक संकेत और स्कैन रिमाइंडर',
