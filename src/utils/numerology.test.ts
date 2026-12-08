@@ -8,7 +8,9 @@ import {
   reduceNumber,
 } from './numerology';
 import { generateAiGuideResponse } from './aiGuide';
+import { localizePalmScan, PALM_LINE_COLORS } from './palmAnalysis';
 import { DEMO_PROFILE } from './storage';
+import type { PalmScanResult } from '../types/numerisync';
 
 describe('Pythagorean Numerology Engine', () => {
   it('preserves Master Numbers 11, 22, 33 when preserveMaster=true and reduces when false', () => {
@@ -124,5 +126,89 @@ describe('Pythagorean Numerology Engine', () => {
       lang: 'Hindi',
     });
     expect(aiHi.content).toContain('जीवन पथ 7');
+  });
+
+  it('upgrades and localizes 5-line palm scans with landmarks and detailed report sections', () => {
+    const legacyLikeScan = {
+      id: 'palm-test',
+      scannedAt: '2026-12-08T10:00:00.000Z',
+      source: 'sample' as const,
+      handSide: 'right' as const,
+      imageDataUrl: '',
+      handElement: 'Air' as const,
+      elementDescription: 'Air Hand',
+      overallHarmonyScore: 91,
+      lightingQuality: 'Optimal Studio Clarity',
+      creaseDensityScore: 84,
+      lines: {
+        heart: {
+          key: 'heart' as const,
+          name: 'Heart Line',
+          badgeLabel: 'Emotional Depth',
+          colorHex: PALM_LINE_COLORS.heart,
+          shortSummary: 'Loyal',
+          detailedReading: 'Detailed heart',
+          score: 91,
+          lengthLabel: 'Deep & Sweeping' as const,
+          clarityLabel: 'Clear' as const,
+          svgPath: 'M 219 152 C 194 157, 168 149, 139 130',
+          anchorPoint: [175, 148] as [number, number],
+        },
+        head: {
+          key: 'head' as const,
+          name: 'Head Line',
+          badgeLabel: 'Strategic Mind',
+          colorHex: PALM_LINE_COLORS.head,
+          shortSummary: 'Sharp',
+          detailedReading: 'Detailed head',
+          score: 94,
+          lengthLabel: 'Long' as const,
+          clarityLabel: 'Clear' as const,
+          svgPath: 'M 123 163 C 155 169, 184 180, 213 194',
+          anchorPoint: [172, 174] as [number, number],
+        },
+        life: {
+          key: 'life' as const,
+          name: 'Life Line',
+          badgeLabel: 'Good Vitality & Longevity',
+          colorHex: PALM_LINE_COLORS.life,
+          shortSummary: 'Vitality',
+          detailedReading: 'Detailed life',
+          score: 92,
+          lengthLabel: 'Deep & Sweeping' as const,
+          clarityLabel: 'Deeply Etched' as const,
+          svgPath: 'M 123 164 C 153 185, 162 220, 152 260',
+          anchorPoint: [152, 208] as [number, number],
+        },
+        fate: {
+          key: 'fate' as const,
+          name: 'Fate Line',
+          badgeLabel: 'Self-Made Success',
+          colorHex: PALM_LINE_COLORS.fate,
+          shortSummary: 'Ambition',
+          detailedReading: 'Detailed fate',
+          score: 89,
+          lengthLabel: 'Long' as const,
+          clarityLabel: 'Clear' as const,
+          svgPath: 'M 164 264 C 168 222, 171 178, 173 132',
+          anchorPoint: [168, 200] as [number, number],
+        },
+      },
+      mounts: [],
+      summary: 'Sample summary',
+    } as unknown as PalmScanResult;
+
+    const enScan = localizePalmScan(legacyLikeScan, 'English');
+    expect(enScan.lines.sun.name).toBe('Sun Line');
+    expect(enScan.lines.sun.colorHex).toBe('#f59e0b');
+    expect(enScan.landmarks?.thumb.subtitle).toContain('Strong Will');
+    expect(enScan.careerSection?.bestFields.length).toBeGreaterThanOrEqual(4);
+    expect(enScan.keyInsights).toHaveLength(5);
+    expect(enScan.finalAdvice).toBeTruthy();
+
+    const hiScan = localizePalmScan(enScan, 'Hindi');
+    expect(hiScan.lines.heart.name).toBe('हृदय रेखा');
+    expect(hiScan.lines.sun.name).toBe('सूर्य रेखा');
+    expect(hiScan.landmarks?.bracelets.name).toBe('मणिबंध रेखाएं');
   });
 });

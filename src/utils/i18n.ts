@@ -104,6 +104,18 @@ export interface UiStrings {
   headLine: string;
   lifeLine: string;
   fateLine: string;
+  sunLine: string;
+  calloutPinsOn: string;
+  calloutPinsOff: string;
+  palmDisclaimer: string;
+  overallReadingTitle: string;
+  careerSuccessTitle: string;
+  bestFieldsLabel: string;
+  loveRelationshipsTitle: string;
+  healthWellbeingTitle: string;
+  personalityLandmarksTitle: string;
+  keyInsightsTitle: string;
+  finalAdviceTitle: string;
 
   // Daily Insights
   personalDay: string;
@@ -262,6 +274,19 @@ const ENGLISH: UiStrings = {
   headLine: 'Head Line',
   lifeLine: 'Life Line',
   fateLine: 'Fate Line',
+  sunLine: 'Sun Line',
+  calloutPinsOn: 'Labels On',
+  calloutPinsOff: 'Labels Off',
+  palmDisclaimer:
+    'Traditional palmistry interpretation — for entertainment and self-reflection, not a scientific prediction.',
+  overallReadingTitle: 'Overall Reading',
+  careerSuccessTitle: 'Career & Success',
+  bestFieldsLabel: 'Best fields',
+  loveRelationshipsTitle: 'Love & Relationships',
+  healthWellbeingTitle: 'Health & Wellbeing',
+  personalityLandmarksTitle: 'Personality & Hand Landmarks',
+  keyInsightsTitle: 'Key Insights',
+  finalAdviceTitle: 'Final Advice',
 
   personalDay: 'Personal Day',
   luckyNumber: 'Lucky Number',
@@ -415,6 +440,19 @@ const HINDI: UiStrings = {
   headLine: 'मस्तिष्क रेखा',
   lifeLine: 'जीवन रेखा',
   fateLine: 'भाग्य रेखा',
+  sunLine: 'सूर्य रेखा',
+  calloutPinsOn: 'लेबल चालू',
+  calloutPinsOff: 'लेबल बंद',
+  palmDisclaimer:
+    'पारंपरिक हस्तरेखा विश्लेषण — केवल आत्म-चिंतन और मनोरंजन के लिए है, वैज्ञानिक भविष्यवाणी नहीं।',
+  overallReadingTitle: 'समग्र पठन',
+  careerSuccessTitle: 'करियर और सफलता',
+  bestFieldsLabel: 'उपयुक्त क्षेत्र',
+  loveRelationshipsTitle: 'प्रेम और रिश्ते',
+  healthWellbeingTitle: 'स्वास्थ्य और कल्याण',
+  personalityLandmarksTitle: 'व्यक्तित्व और हस्त चिह्न',
+  keyInsightsTitle: 'मुख्य संकेत',
+  finalAdviceTitle: 'अंतिम सलाह',
 
   personalDay: 'व्यक्तिगत दिन',
   luckyNumber: 'शुभ अंक',
@@ -498,5 +536,7 @@ export function formatPalmLineName(key: PalmLineKey, lang: AppLanguage): string 
       return s.lifeLine;
     case 'fate':
       return s.fateLine;
+    case 'sun':
+      return s.sunLine;
   }
 }

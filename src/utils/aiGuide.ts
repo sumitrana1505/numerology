@@ -204,6 +204,9 @@ export function generateAiGuideResponse(
     }
 
     if (isHi) {
+      const sunLineText = latestPalm.lines.sun
+        ? `\n• **सूर्य रेखा (${latestPalm.lines.sun.score}%):** मान-सम्मान और व्यावसायिक उपलब्धियों का संकेत देती है।`
+        : '';
       return {
         content:
           `🖐️ **आपकी ${latestPalm.handSide === 'right' ? 'दाईं' : 'बाईं'} हथेली (${latestPalm.handElement}) का विश्लेषण**\n\n` +
@@ -211,8 +214,9 @@ export function generateAiGuideResponse(
           `• **हृदय रेखा (${latestPalm.lines.heart.score}%):** निष्ठा और संवेदनशील भावनात्मक स्वभाव दर्शाती है।\n` +
           `• **मस्तिष्क रेखा (${latestPalm.lines.head.score}%):** तेज, केंद्रित और विश्लेषणात्मक बुद्धि दर्शाती है।\n` +
           `• **जीवन रेखा (${latestPalm.lines.life.score}%):** उत्तम जीवन शक्ति और दीर्घायु का संकेत देती है।\n` +
-          `• **भाग्य रेखा (${latestPalm.lines.fate.score}%):** उज्ज्वल और प्रगतिशील करियर पथ दिखाती है।\n\n` +
-          `**जीवन पथ ${lifePath.number}** के साथ यह संयोग मजबूत आंतरिक स्पष्टता की पुष्टि करता है।`,
+          `• **भाग्य रेखा (${latestPalm.lines.fate.score}%):** उज्ज्वल और प्रगतिशील करियर पथ दिखाती है।` +
+          sunLineText +
+          `\n\n**जीवन पथ ${lifePath.number}** के साथ यह संयोग मजबूत आंतरिक स्पष्टता की पुष्टि करता है।`,
         suggestedFollowUps: [
           'क्या मुझे करियर में सफलता मिलेगी?',
           'मेरे शुभ अंक क्या हैं?',
@@ -221,6 +225,10 @@ export function generateAiGuideResponse(
       };
     }
 
+    const sunLineEn = latestPalm.lines.sun
+      ? `\n• **Sun Line (${latestPalm.lines.sun.score}%):** ${latestPalm.lines.sun.shortSummary}`
+      : '';
+
     return {
       content:
         `🖐️ **Your ${latestPalm.handSide.toUpperCase()} Hand (${latestPalm.handElement} Element) Reading**\n\n` +
@@ -228,8 +236,9 @@ export function generateAiGuideResponse(
         `• **Heart Line (${latestPalm.lines.heart.score}%):** ${latestPalm.lines.heart.shortSummary}\n` +
         `• **Head Line (${latestPalm.lines.head.score}%):** ${latestPalm.lines.head.shortSummary}\n` +
         `• **Life Line (${latestPalm.lines.life.score}%):** ${latestPalm.lines.life.shortSummary}\n` +
-        `• **Fate Line (${latestPalm.lines.fate.score}%):** ${latestPalm.lines.fate.shortSummary}\n\n` +
-        `Together with **Life Path ${lifePath.number}**, your **${latestPalm.handElement} Hand** confirms strong inner clarity and steady upward momentum.`,
+        `• **Fate Line (${latestPalm.lines.fate.score}%):** ${latestPalm.lines.fate.shortSummary}` +
+        sunLineEn +
+        `\n\nTogether with **Life Path ${lifePath.number}**, your **${latestPalm.handElement} Hand** confirms strong inner clarity and steady upward momentum.`,
       suggestedFollowUps: [
         'Will I find success in my career?',
         'How does my Heart Line affect relationships?',

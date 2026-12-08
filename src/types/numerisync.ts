@@ -17,7 +17,9 @@ export type ReportTab = 'life-path' | 'expression' | 'soul-urge';
 
 export type HandSide = 'left' | 'right';
 
-export type PalmLineKey = 'heart' | 'head' | 'life' | 'fate';
+export type PalmLineKey = 'heart' | 'head' | 'life' | 'fate' | 'sun';
+
+export type PalmLandmarkKey = 'thumb' | 'fingers' | 'bracelets';
 
 export type AppLanguage = 'English' | 'Hindi';
 
@@ -130,12 +132,23 @@ export interface CompatibilityResult {
 export interface PalmLineReading {
   key: PalmLineKey;
   name: string;
+  badgeLabel: string;
+  colorHex: string;
   shortSummary: string;
   detailedReading: string;
   score: number; // 60-99
   lengthLabel: 'Short' | 'Balanced' | 'Long' | 'Deep & Sweeping';
   clarityLabel: 'Subtle' | 'Clear' | 'Deeply Etched';
   svgPath: string; // viewBox 0 0 320 320
+  anchorPoint: [number, number]; // viewBox 0 0 320 320
+}
+
+export interface PalmLandmarkPin {
+  key: PalmLandmarkKey;
+  name: string;
+  subtitle: string;
+  detail: string;
+  point: [number, number]; // viewBox 0 0 320 320
 }
 
 export interface PalmMountReading {
@@ -157,8 +170,23 @@ export interface PalmScanResult {
   lightingQuality: string;
   creaseDensityScore: number;
   lines: Record<PalmLineKey, PalmLineReading>;
+  landmarks?: Record<PalmLandmarkKey, PalmLandmarkPin>;
   mounts: PalmMountReading[];
   summary: string;
+  overallReading?: string;
+  careerSection?: {
+    bullets: string[];
+    bestFields: string[];
+  };
+  loveSection?: {
+    bullets: string[];
+  };
+  healthSection?: {
+    bullets: string[];
+  };
+  personalityTraits?: string[];
+  keyInsights?: string[];
+  finalAdvice?: string;
 }
 
 export interface ChatMessage {

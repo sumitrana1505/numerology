@@ -3,6 +3,7 @@ import {
   Briefcase,
   Calculator,
   CalendarClock,
+  Check,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -27,6 +28,7 @@ import type {
 import type { UiStrings } from '../utils/i18n';
 import { formatHandElement, formatHandSide, formatPalmLineName } from '../utils/i18n';
 import { calculateCompatibility } from '../utils/numerology';
+import { localizePalmScan, PALM_LINE_COLORS } from '../utils/palmAnalysis';
 
 interface DetailedReportScreenProps {
   profile: UserProfile;
@@ -64,6 +66,8 @@ export const DetailedReportScreen: React.FC<DetailedReportScreenProps> = ({
         language,
       )
     : null;
+
+  const localizedPalm = latestPalm ? localizePalmScan(latestPalm, language) : null;
 
   const coreNumbers = [
     {
@@ -148,13 +152,19 @@ export const DetailedReportScreen: React.FC<DetailedReportScreenProps> = ({
       `• ${strings.affirmation}: "${daily.affirmation}"`,
       ``,
       `7. ${strings.palmIntegrationTitle}`,
-      ...(latestPalm
+      ...(localizedPalm
         ? [
-            `• ${formatHandSide(latestPalm.handSide, language)} ${formatHandElement(latestPalm.handElement, language)} (${latestPalm.overallHarmonyScore}%)`,
-            `• ${strings.heartLine}: ${latestPalm.lines.heart.score}% — ${latestPalm.lines.heart.detailedReading}`,
-            `• ${strings.headLine}: ${latestPalm.lines.head.score}% — ${latestPalm.lines.head.detailedReading}`,
-            `• ${strings.lifeLine}: ${latestPalm.lines.life.score}% — ${latestPalm.lines.life.detailedReading}`,
-            `• ${strings.fateLine}: ${latestPalm.lines.fate.score}% — ${latestPalm.lines.fate.detailedReading}`,
+            `• ${formatHandSide(localizedPalm.handSide, language)} ${formatHandElement(localizedPalm.handElement, language)} (${localizedPalm.overallHarmonyScore}%)`,
+            ...(localizedPalm.overallReading ? [`• ${localizedPalm.overallReading}`] : []),
+            `• ${strings.heartLine}: ${localizedPalm.lines.heart.score}% — ${localizedPalm.lines.heart.detailedReading}`,
+            `• ${strings.headLine}: ${localizedPalm.lines.head.score}% — ${localizedPalm.lines.head.detailedReading}`,
+            `• ${strings.lifeLine}: ${localizedPalm.lines.life.score}% — ${localizedPalm.lines.life.detailedReading}`,
+            `• ${strings.fateLine}: ${localizedPalm.lines.fate.score}% — ${localizedPalm.lines.fate.detailedReading}`,
+            `• ${strings.sunLine}: ${localizedPalm.lines.sun.score}% — ${localizedPalm.lines.sun.detailedReading}`,
+            ...(localizedPalm.keyInsights
+              ? [`${strings.keyInsightsTitle}:`, ...localizedPalm.keyInsights.map((i) => `  ✓ ${i}`)]
+              : []),
+            ...(localizedPalm.finalAdvice ? [`${strings.finalAdviceTitle}: ${localizedPalm.finalAdvice}`] : []),
           ]
         : [`• ${strings.noPalmYetPrompt}`]),
     ];
@@ -438,25 +448,43 @@ export const DetailedReportScreen: React.FC<DetailedReportScreenProps> = ({
               {strings.palmIntegrationTitle}
             </h3>
           </div>
-          {latestPalm && (
+          {localizedPalm && (
             <span className="text-xs font-semibold text-[#f4cf8a]">
-              {latestPalm.overallHarmonyScore}%
+              {localizedPalm.overallHarmonyScore}%
             </span>
           )}
         </div>
 
-        {latestPalm ? (
-          <div className="space-y-2 text-xs text-[#d6cde0]">
+        {localizedPalm ? (
+          <div className="space-y-2.5 text-xs text-[#d6cde0]">
             <div className="text-[#e6b873]">
-              {formatHandSide(latestPalm.handSide, language)} {strings.handWord} ·{' '}
-              {formatHandElement(latestPalm.handElement, language)} {strings.elementWord}
+              {formatHandSide(localizedPalm.handSide, language)} {strings.handWord} ·{' '}
+              {formatHandElement(localizedPalm.handElement, language)} {strings.elementWord}
             </div>
-            {(['heart', 'head', 'life', 'fate'] as const).map((k) => {
-              const line = latestPalm.lines[k];
+
+            {localizedPalm.overallReading && (
+              <p className="leading-relaxed text-[#dfd7e7]">{localizedPalm.overallReading}</p>
+            )}
+
+            {(['heart', 'head', 'life', 'fate', 'sun'] as const).map((k) => {
+              const line = localizedPalm.lines[k];
+              const color = line.colorHex || PALM_LINE_COLORS[k];
               return (
                 <div key={k} className="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
-                  <div className="flex justify-between font-semibold text-[#faf3e6]">
-                    <span>{formatPalmLineName(k, language)}</span>
+                  <div className="flex items-center justify-between font-semibold text-[#faf3e6]">
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: color }}
+                      />
+                      <span>{formatPalmLineName(k, language)}</span>
+                      <span
+                        className="rounded-full px-1.5 py-[1px] text-[9.5px]"
+                        style={{ backgroundColor: `${color}24`, color }}
+                      >
+                        {line.badgeLabel}
+                      </span>
+                    </span>
                     <span className="text-[#e6b873]">{line.score}%</span>
                   </div>
                   <p className="mt-1 text-[11px] leading-relaxed text-[#c6bdd0]">
@@ -465,6 +493,47 @@ export const DetailedReportScreen: React.FC<DetailedReportScreenProps> = ({
                 </div>
               );
             })}
+
+            {localizedPalm.careerSection?.bestFields && (
+              <div className="pt-1">
+                <div className="text-[11px] font-semibold text-[#f4cf8a]">
+                  {strings.bestFieldsLabel}:
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {localizedPalm.careerSection.bestFields.map((f) => (
+                    <span
+                      key={f}
+                      className="rounded-full border border-[#e6b873]/30 bg-[#151228] px-2.5 py-0.5 text-[10px] text-[#f2cb85]"
+                    >
+                      {f}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {localizedPalm.keyInsights && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-2.5">
+                <div className="mb-1 text-[11px] font-semibold text-[#e6b873]">
+                  {strings.keyInsightsTitle}
+                </div>
+                <ul className="space-y-1 text-[11px]">
+                  {localizedPalm.keyInsights.map((ins) => (
+                    <li key={ins} className="flex items-center gap-1.5">
+                      <Check className="h-3 w-3 shrink-0 text-[#e6b873]" />
+                      <span>{ins}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {localizedPalm.finalAdvice && (
+              <div className="rounded-xl border border-[#e6b873]/25 bg-[#151128] p-2.5 text-[11px]">
+                <span className="font-semibold text-[#f4cf8a]">{strings.finalAdviceTitle}: </span>
+                <span>{localizedPalm.finalAdvice}</span>
+              </div>
+            )}
           </div>
         ) : (
           <div className="space-y-2.5 text-center">

@@ -1,9 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Activity,
   ArrowRight,
   Brain,
+  Briefcase,
   Camera,
+  Check,
   CheckCircle2,
+  Copy,
+  Download,
   Eye,
   EyeOff,
   FlipHorizontal2,
@@ -14,11 +19,20 @@ import {
   ScanLine,
   Sparkles,
   Star,
+  Sun,
+  Tag,
+  Target,
   Timer,
   Upload,
   X,
 } from 'lucide-react';
-import type { AppLanguage, HandSide, PalmLineKey, PalmScanResult } from '../types/numerisync';
+import type {
+  AppLanguage,
+  HandSide,
+  PalmLandmarkKey,
+  PalmLineKey,
+  PalmScanResult,
+} from '../types/numerisync';
 import {
   formatHandElement,
   formatHandSide,
@@ -29,6 +43,9 @@ import {
   analyzePalmImage,
   createSamplePalmDataUrl,
   evaluateLiveVideoFrame,
+  formatPalmAttribute,
+  localizePalmScan,
+  PALM_LINE_COLORS,
   type LiveFrameReadiness,
 } from '../utils/palmAnalysis';
 import { ZodiacMandalaSvg } from '../components/CosmicArtwork';
@@ -43,26 +60,34 @@ interface PalmReadingScreenProps {
   onToast: (msg: string) => void;
 }
 
-const LINE_ORDER: PalmLineKey[] = ['heart', 'head', 'life', 'fate'];
+const LINE_ORDER: PalmLineKey[] = ['heart', 'head', 'life', 'fate', 'sun'];
+const LANDMARK_ORDER: PalmLandmarkKey[] = ['thumb', 'fingers', 'bracelets'];
 
-const LINE_COLORS: Record<PalmLineKey, string> = {
-  heart: '#f6d89c',
-  head: '#74d0ff',
-  life: '#85e6a8',
-  fate: '#e4a6ff',
-};
-
-function getLineIcon(key: PalmLineKey) {
+function getLineIcon(key: PalmLineKey, colorHex?: string) {
+  const style = colorHex ? { color: colorHex } : undefined;
   switch (key) {
     case 'heart':
-      return <Heart className="h-4 w-4 text-[#f0c77c]" />;
+      return <Heart className="h-4 w-4" style={style} />;
     case 'head':
-      return <Brain className="h-4 w-4 text-[#f0c77c]" />;
+      return <Brain className="h-4 w-4" style={style} />;
     case 'life':
-      return <Leaf className="h-4 w-4 text-[#f0c77c]" />;
+      return <Leaf className="h-4 w-4" style={style} />;
     case 'fate':
-      return <Star className="h-4 w-4 text-[#f0c77c]" />;
+      return <Target className="h-4 w-4" style={style} />;
+    case 'sun':
+      return <Sun className="h-4 w-4" style={style} />;
   }
+}
+
+function getCalloutOffset(
+  pt: [number, number],
+  side: 'left' | 'right' | 'top' | 'bottom',
+): { lx: number; ly: number; anchor: 'start' | 'middle' | 'end' } {
+  const [x, y] = pt;
+  if (side === 'left') return { lx: Math.max(8, x - 30), ly: y, anchor: 'start' };
+  if (side === 'right') return { lx: Math.min(312, x + 30), ly: y, anchor: 'end' };
+  if (side === 'top') return { lx: x, ly: Math.max(16, y - 22), anchor: 'middle' };
+  return { lx: x, ly: Math.min(306, y + 24), anchor: 'middle' };
 }
 
 export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
@@ -74,9 +99,10 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
   onToast,
 }) => {
   const [handSide, setHandSide] = useState<HandSide>(latestScan?.handSide ?? defaultHand);
-  const [activeScan, setActiveScan] = useState<PalmScanResult | null>(latestScan);
+  const [rawScan, setRawScan] = useState<PalmScanResult | null>(latestScan);
   const [selectedLine, setSelectedLine] = useState<PalmLineKey | null>(null);
   const [showOverlayLines, setShowOverlayLines] = useState(true);
+  const [showCalloutLabels, setShowCalloutLabels] = useState(true);
   const [showDetailedModal, setShowDetailedModal] = useState(false);
 
   // Camera & Scanning states
@@ -98,6 +124,17 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const activeScan = useMemo(
+    () => (rawScan ? localizePalmScan(rawScan, language) : null),
+    [rawScan, language],
+  );
+
+  useEffect(() => {
+    if (latestScan && (!rawScan || latestScan.id !== rawScan.id)) {
+      setRawScan(latestScan);
+    }
+  }, [latestScan, rawScan]);
+
   const stopCameraStream = useCallback(() => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -108,19 +145,19 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
     }
   }, []);
 
-  // Initialize default sample scan cleanly on first visit so screen is immediately informative
+  // Initialize default sample scan cleanly on first visit
   useEffect(() => {
     let mounted = true;
-    if (!activeScan) {
+    if (!rawScan) {
       const sampleUrl = createSamplePalmDataUrl(handSide);
-      analyzePalmImage(sampleUrl, handSide, 'sample').then((res) => {
-        if (mounted) setActiveScan(res);
+      analyzePalmImage(sampleUrl, handSide, 'sample', language).then((res) => {
+        if (mounted) setRawScan(res);
       });
     }
     return () => {
       mounted = false;
     };
-  }, [activeScan, handSide]);
+  }, [rawScan, handSide, language]);
 
   // Cleanup camera on unmount
   useEffect(() => {
@@ -164,7 +201,6 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
             audio: false,
           });
         } catch {
-          // Graceful fallback for desktop webcams that reject facingMode constraints
           stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
         }
 
@@ -172,7 +208,6 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
         setCameraOpen(true);
         setMirrored(mode === 'user');
 
-        // Attach stream after render
         window.requestAnimationFrame(() => {
           if (videoRef.current) {
             videoRef.current.srcObject = stream;
@@ -211,10 +246,10 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
       setIsScanning(true);
       try {
         const [result] = await Promise.all([
-          analyzePalmImage(imageUrl, handSide, source),
+          analyzePalmImage(imageUrl, handSide, source, language),
           new Promise((r) => setTimeout(r, 1450)),
         ]);
-        setActiveScan(result);
+        setRawScan(result);
         setSelectedLine(null);
         setShowOverlayLines(true);
         onSaveScan(result);
@@ -222,14 +257,14 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
           source === 'camera'
             ? `Live ${handSide} palm scanned & saved!`
             : source === 'upload'
-              ? 'Uploaded palm image analyzed & saved!'
+              ? 'Palm photo analyzed & saved!'
               : 'Sample palm analysis refreshed!',
         );
       } finally {
         setIsScanning(false);
       }
     },
-    [handSide, onSaveScan, onToast],
+    [handSide, language, onSaveScan, onToast],
   );
 
   const captureFromCamera = useCallback(async () => {
@@ -264,7 +299,6 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
     await runScanAnimationAndAnalyze(capturedUrl, 'camera');
   }, [mirrored, onToast, runScanAnimationAndAnalyze, stopCameraStream]);
 
-  // Countdown auto-capture helper
   useEffect(() => {
     if (countdown === null) return;
     if (countdown === 0) {
@@ -308,10 +342,75 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
     setCameraOpen(false);
   };
 
+  const buildPalmReportText = (scan: PalmScanResult): string => {
+    const linesText = LINE_ORDER.map((k) => {
+      const l = scan.lines[k];
+      return `• ${l.name} (${l.badgeLabel}) — ${l.score}% [${l.lengthLabel}, ${l.clarityLabel}]\n  ${l.detailedReading}`;
+    }).join('\n');
+
+    return [
+      `NUMERISYNC — ${strings.detailedPalmistryReport.toUpperCase()}`,
+      `${formatHandSide(scan.handSide, language)} ${strings.handWord} · ${formatHandElement(scan.handElement, language)} ${strings.elementWord} · ${scan.overallHarmonyScore}%`,
+      `${strings.palmDisclaimer}`,
+      ``,
+      `${strings.overallReadingTitle}:`,
+      `${scan.overallReading ?? scan.summary}`,
+      ``,
+      `5 MAJOR PALMISTRY LINES:`,
+      linesText,
+      ``,
+      `${strings.careerSuccessTitle}:`,
+      ...(scan.careerSection?.bullets.map((b) => `• ${b}`) ?? []),
+      ...(scan.careerSection?.bestFields
+        ? [`${strings.bestFieldsLabel}: ${scan.careerSection.bestFields.join(', ')}`]
+        : []),
+      ``,
+      `${strings.loveRelationshipsTitle}:`,
+      ...(scan.loveSection?.bullets.map((b) => `• ${b}`) ?? []),
+      ``,
+      `${strings.healthWellbeingTitle}:`,
+      ...(scan.healthSection?.bullets.map((b) => `• ${b}`) ?? []),
+      ``,
+      `${strings.keyInsightsTitle}:`,
+      ...(scan.keyInsights?.map((k) => `✓ ${k}`) ?? []),
+      ``,
+      `${strings.finalAdviceTitle}:`,
+      `${scan.finalAdvice ?? ''}`,
+    ].join('\n');
+  };
+
+  const handleCopyPalmReport = async () => {
+    if (!activeScan) return;
+    try {
+      await navigator.clipboard.writeText(buildPalmReportText(activeScan));
+      onToast(
+        language === 'Hindi' ? 'हस्तरेखा रिपोर्ट कॉपी हो गई!' : 'Detailed palm report copied!',
+      );
+    } catch {
+      onToast('Unable to copy report.');
+    }
+  };
+
+  const handleDownloadPalmReport = () => {
+    if (!activeScan) return;
+    const blob = new Blob([buildPalmReportText(activeScan)], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `NumeriSync-Palm-Report-${activeScan.handSide}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    onToast(
+      language === 'Hindi' ? 'हस्तरेखा रिपोर्ट डाउनलोड हो गई!' : 'Detailed palm report downloaded!',
+    );
+  };
+
   return (
     <div className="space-y-4 pt-1">
-      {/* Hand selector + overlay toggle */}
-      <div className="flex items-center justify-between gap-2">
+      {/* Hand selector + overlay & label toggles */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex rounded-full border border-[#e6b873]/25 bg-[#120f24]/85 p-1">
           {(['right', 'left'] as HandSide[]).map((side) => (
             <button
@@ -328,23 +427,32 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
         </div>
 
         {!cameraOpen && activeScan && (
-          <button
-            type="button"
-            onClick={() => setShowOverlayLines((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#e6b873]/25 bg-[#120f24]/85 px-3 py-1.5 text-[11px] font-medium text-[#e6b873] transition hover:border-[#e6b873]/55"
-          >
-            {showOverlayLines ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-            <span>{showOverlayLines ? strings.linesOn : strings.linesOff}</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShowCalloutLabels((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#e6b873]/25 bg-[#120f24]/85 px-2.5 py-1.5 text-[10.5px] font-medium text-[#e6b873] transition hover:border-[#e6b873]/55"
+            >
+              <Tag className="h-3 w-3" />
+              <span>{showCalloutLabels ? strings.calloutPinsOn : strings.calloutPinsOff}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowOverlayLines((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-full border border-[#e6b873]/25 bg-[#120f24]/85 px-2.5 py-1.5 text-[10.5px] font-medium text-[#e6b873] transition hover:border-[#e6b873]/55"
+            >
+              {showOverlayLines ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+              <span>{showOverlayLines ? strings.linesOn : strings.linesOff}</span>
+            </button>
+          </div>
         )}
       </div>
 
       {/* Scanner Frame */}
-      <div className="relative mx-auto aspect-square w-full max-w-[300px] overflow-hidden rounded-3xl border border-[#e6b873]/30 bg-[#0b0916]/90 shadow-[0_14px_40px_rgba(0,0,0,0.65)]">
-        {/* Background Zodiac Mandala */}
-        <ZodiacMandalaSvg className="pointer-events-none absolute inset-0 h-full w-full opacity-30" />
+      <div className="relative mx-auto aspect-square w-full max-w-[320px] overflow-hidden rounded-3xl border border-[#e6b873]/30 bg-[#0b0916]/90 shadow-[0_14px_40px_rgba(0,0,0,0.65)]">
+        <ZodiacMandalaSvg className="pointer-events-none absolute inset-0 h-full w-full opacity-25" />
 
-        {/* Live Camera Feed OR Captured/Sample Palm Image */}
         {cameraOpen ? (
           <>
             <video
@@ -354,7 +462,6 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               muted
               className={`h-full w-full object-cover ${mirrored ? '-scale-x-100' : ''}`}
             />
-            {/* Semi-transparent Palm Alignment Guide SVG */}
             <svg
               viewBox="0 0 320 320"
               className="pointer-events-none absolute inset-0 h-full w-full"
@@ -372,7 +479,6 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               </g>
             </svg>
 
-            {/* Live Readiness Pill */}
             <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10.5px] font-medium backdrop-blur-md ${
@@ -401,7 +507,6 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               </button>
             </div>
 
-            {/* Countdown overlay */}
             {countdown !== null && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/35">
                 <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#f4cf8a] bg-[#120e22]/90 font-cosmic text-5xl font-bold text-[#f6d89c] shadow-[0_0_30px_rgba(230,184,115,0.6)]">
@@ -420,7 +525,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               />
             )}
 
-            {/* Animated Glowing Palm Lines Overlay */}
+            {/* Accurate Color-Coded 5-Line Tracing + Landmark Callouts */}
             {activeScan && showOverlayLines && (
               <svg
                 viewBox="0 0 320 320"
@@ -428,34 +533,156 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
                 aria-hidden="true"
               >
                 <defs>
-                  <filter id="goldGlow" x="-30%" y="-30%" width="160%" height="160%">
-                    <feGaussianBlur stdDeviation="2.6" result="blur" />
+                  <filter id="lineGlow" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="1.8" result="blur" />
                     <feMerge>
                       <feMergeNode in="blur" />
                       <feMergeNode in="SourceGraphic" />
                     </feMerge>
                   </filter>
                 </defs>
+
                 {LINE_ORDER.map((lineKey) => {
                   const line = activeScan.lines[lineKey];
                   const isFocused = selectedLine === null || selectedLine === lineKey;
-                  const strokeColor =
-                    selectedLine === lineKey ? LINE_COLORS[lineKey] : '#f6cf86';
+                  const strokeColor = line.colorHex || PALM_LINE_COLORS[lineKey];
+                  const [ax, ay] = line.anchorPoint ?? [160, 160];
                   return (
-                    <path
-                      key={lineKey}
-                      d={line.svgPath}
-                      fill="none"
-                      stroke={strokeColor}
-                      strokeWidth={selectedLine === lineKey ? 4 : 2.6}
-                      strokeLinecap="round"
-                      strokeOpacity={isFocused ? 0.95 : 0.28}
-                      filter="url(#goldGlow)"
-                      className="animate-trace-line"
-                    />
+                    <g key={lineKey} opacity={isFocused ? 1 : 0.25}>
+                      <path
+                        d={line.svgPath}
+                        fill="none"
+                        stroke={strokeColor}
+                        strokeWidth={selectedLine === lineKey ? 3.8 : 2.6}
+                        strokeLinecap="round"
+                        filter="url(#lineGlow)"
+                        className="animate-trace-line"
+                      />
+                      <circle
+                        cx={ax}
+                        cy={ay}
+                        r={selectedLine === lineKey ? 4.2 : 3.2}
+                        fill="#ffffff"
+                        stroke={strokeColor}
+                        strokeWidth="1.8"
+                      />
+                    </g>
                   );
                 })}
+
+                {/* Landmark Connector Pins (Thumb, Finger Shapes, Bracelet Lines) */}
+                {showCalloutLabels && activeScan.landmarks && (
+                  <g>
+                    {LANDMARK_ORDER.map((lk) => {
+                      const lm = activeScan.landmarks![lk];
+                      const side =
+                        lk === 'thumb'
+                          ? activeScan.handSide === 'right'
+                            ? 'left'
+                            : 'right'
+                          : lk === 'fingers'
+                            ? 'top'
+                            : 'bottom';
+                      const { lx, ly } = getCalloutOffset(lm.point, side);
+                      return (
+                        <g key={lk} opacity={selectedLine ? 0.35 : 0.92}>
+                          <line
+                            x1={lm.point[0]}
+                            y1={lm.point[1]}
+                            x2={lx}
+                            y2={ly}
+                            stroke="#f7f0e4"
+                            strokeWidth="1"
+                            strokeOpacity="0.7"
+                          />
+                          <circle
+                            cx={lm.point[0]}
+                            cy={lm.point[1]}
+                            r="3"
+                            fill="#ffffff"
+                            stroke="#e6b873"
+                            strokeWidth="1.2"
+                          />
+                        </g>
+                      );
+                    })}
+                  </g>
+                )}
               </svg>
+            )}
+
+            {/* Crisp Floating Callout Pills positioned cleanly around the palm */}
+            {activeScan && showOverlayLines && showCalloutLabels && (
+              <div className="pointer-events-none absolute inset-0">
+                {/* Line Callout Badges */}
+                {LINE_ORDER.map((k) => {
+                  const line = activeScan.lines[k];
+                  const isFocused = selectedLine === null || selectedLine === k;
+                  const [ax, ay] = line.anchorPoint ?? [160, 160];
+                  const pctX = Math.min(82, Math.max(18, (ax / 320) * 100));
+                  const pctY = Math.min(86, Math.max(14, (ay / 320) * 100));
+                  const shiftRight =
+                    k === 'heart' || k === 'head' || k === 'sun';
+                  const topShift = k === 'fate' ? pctY + 5 : k === 'sun' ? pctY + 4 : pctY - 4;
+
+                  if (selectedLine !== null && selectedLine !== k) return null;
+
+                  return (
+                    <div
+                      key={k}
+                      style={{
+                        left: `${
+                          k === 'life'
+                            ? Math.max(8, pctX - 24)
+                            : shiftRight
+                              ? Math.min(72, pctX + 4)
+                              : Math.min(74, pctX + 3)
+                        }%`,
+                        top: `${Math.min(84, Math.max(14, topShift))}%`,
+                        backgroundColor: `${line.colorHex}dd`,
+                        borderColor: '#ffffff55',
+                      }}
+                      className={`absolute -translate-y-1/2 rounded-md border px-1.5 py-[2px] text-[8.5px] font-semibold leading-tight text-white shadow-md backdrop-blur-sm transition ${
+                        isFocused ? 'opacity-95' : 'opacity-0'
+                      }`}
+                    >
+                      {line.name}
+                    </div>
+                  );
+                })}
+
+                {/* Thumb / Finger Shapes / Bracelet Badges */}
+                {activeScan.landmarks && selectedLine === null && (
+                  <>
+                    <div
+                      style={{
+                        top: '40%',
+                        left: activeScan.handSide === 'right' ? '4%' : undefined,
+                        right: activeScan.handSide === 'left' ? '4%' : undefined,
+                      }}
+                      className="absolute rounded-md border border-[#e6b873]/40 bg-[#0c0a18]/88 px-1.5 py-0.5 text-[8px] font-medium text-[#faf3e6] backdrop-blur-sm"
+                    >
+                      {activeScan.landmarks.thumb.name}
+                    </div>
+                    <div
+                      style={{
+                        top: '6%',
+                        right: activeScan.handSide === 'right' ? '6%' : undefined,
+                        left: activeScan.handSide === 'left' ? '6%' : undefined,
+                      }}
+                      className="absolute rounded-md border border-[#e6b873]/40 bg-[#0c0a18]/88 px-1.5 py-0.5 text-[8px] font-medium text-[#faf3e6] backdrop-blur-sm"
+                    >
+                      {activeScan.landmarks.fingers.name}
+                    </div>
+                    <div
+                      style={{ bottom: '4%', left: '6%' }}
+                      className="absolute rounded-md border border-[#e6b873]/40 bg-[#0c0a18]/88 px-1.5 py-0.5 text-[8px] font-medium text-[#faf3e6] backdrop-blur-sm"
+                    >
+                      {activeScan.landmarks.bracelets.name}
+                    </div>
+                  </>
+                )}
+              </div>
             )}
 
             {/* Source badge */}
@@ -463,11 +690,14 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               <div className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full border border-[#e6b873]/30 bg-[#0b0916]/80 px-2.5 py-1 text-[10px] font-medium text-[#e8bd7c] backdrop-blur-md">
                 <Sparkles className="h-3 w-3" />
                 <span>
-                  {activeScan.source === 'camera'
-                    ? 'Live Camera Scan'
-                    : activeScan.source === 'upload'
-                      ? 'Uploaded Palm'
-                      : 'Sample Preview'}
+                  {formatPalmAttribute(
+                    activeScan.source === 'camera'
+                      ? 'Live Camera Scan'
+                      : activeScan.source === 'upload'
+                        ? 'Uploaded Palm'
+                        : 'Sample Preview',
+                    language,
+                  )}
                 </span>
               </div>
             )}
@@ -481,7 +711,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
             <div className="absolute inset-x-0 bottom-4 text-center">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e6b873]/50 bg-[#120e22]/90 px-3.5 py-1 text-xs font-medium text-[#f7da9d]">
                 <ScanLine className="h-3.5 w-3.5 animate-pulse" />
-                Tracing Heart, Head, Life & Fate lines...
+                Tracing Heart, Head, Life, Fate & Sun lines...
               </span>
             </div>
           </div>
@@ -592,7 +822,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
         </div>
       )}
 
-      {/* Helpful Camera Error Banner (with quick Upload fallback) */}
+      {/* Helpful Camera Error Banner */}
       {cameraError && (
         <div className="rounded-2xl border border-amber-400/35 bg-amber-950/35 p-3 text-xs text-amber-100">
           <div className="font-semibold text-amber-300">Camera Access Notice</div>
@@ -600,7 +830,7 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
         </div>
       )}
 
-      {/* Your Palm Analysis List */}
+      {/* Your Palm Analysis List (All 5 Major Lines) */}
       {activeScan && (
         <section className="space-y-2.5">
           <div className="flex items-center justify-between">
@@ -617,23 +847,35 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
             {LINE_ORDER.map((key) => {
               const line = activeScan.lines[key];
               const isSelected = selectedLine === key;
+              const lineColor = line.colorHex || PALM_LINE_COLORS[key];
               return (
                 <button
                   key={key}
                   type="button"
                   onClick={() => setSelectedLine((prev) => (prev === key ? null : key))}
                   className={`flex w-full items-start gap-3 py-3 text-left transition ${
-                    isSelected ? 'bg-[#e6b873]/8 -mx-2 rounded-xl px-2' : ''
+                    isSelected ? 'bg-[#e6b873]/10 -mx-2 rounded-xl px-2' : ''
                   }`}
                 >
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#e6b873]/25 bg-[#17132c]">
-                    {getLineIcon(key)}
+                  <div
+                    className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border bg-[#17132c]"
+                    style={{ borderColor: `${lineColor}66` }}
+                  >
+                    {getLineIcon(key, lineColor)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[14px] font-semibold text-[#faf3e6]">
-                        {formatPalmLineName(key, language)}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[14px] font-semibold text-[#faf3e6]">
+                          {formatPalmLineName(key, language)}
+                        </span>
+                        <span
+                          className="rounded-full px-1.5 py-[1px] text-[9.5px] font-medium text-white"
+                          style={{ backgroundColor: `${lineColor}33`, color: lineColor }}
+                        >
+                          {line.badgeLabel}
+                        </span>
+                      </div>
                       <span className="text-[11px] font-semibold text-[#e6b873]">{line.score}%</span>
                     </div>
                     <p className="mt-0.5 text-[12px] text-[#c3bad0]">{line.shortSummary}</p>
@@ -654,51 +896,92 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
         </section>
       )}
 
-      {/* Detailed Palm Analysis Modal */}
+      {/* Comprehensive Detailed Palm Reading Report Modal */}
       {activeScan && (
         <CosmicModal
           open={showDetailedModal}
           onClose={() => setShowDetailedModal(false)}
           title={strings.detailedPalmistryReport}
-          subtitle={`${formatHandSide(activeScan.handSide, language)} ${strings.handWord} · ${formatHandElement(activeScan.handElement, language)} ${strings.elementWord} · ${activeScan.lightingQuality}`}
+          subtitle={`${formatHandSide(activeScan.handSide, language)} ${strings.handWord} · ${formatHandElement(activeScan.handElement, language)} ${strings.elementWord} · ${activeScan.overallHarmonyScore}%`}
         >
-          <div className="mb-4 rounded-2xl border border-[#e6b873]/30 bg-[#151128] p-3.5">
+          <div className="space-y-4">
+            {/* Disclaimer & Export Actions */}
+            <div className="space-y-2.5">
+              <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] italic text-[#bfb6c9]">
+                {strings.palmDisclaimer}
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyPalmReport}
+                  className="flex items-center justify-center gap-1.5 rounded-full border border-[#e6b873]/30 bg-[#151228] py-2 text-[11px] font-medium text-[#f4cf8a] hover:border-[#e6b873]/60"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>{strings.copyReport}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadPalmReport}
+                  className="gold-cta-btn flex items-center justify-center gap-1.5 rounded-full py-2 text-[11px] font-semibold"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{strings.downloadReport}</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Overall Reading */}
+            <div className="rounded-2xl border border-[#e6b873]/30 bg-[#151128] p-3.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-                  {strings.overallPalmHarmony}
+                <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>{strings.overallReadingTitle}</span>
                 </span>
-                <span className="font-cosmic text-2xl font-bold text-[#f6d89c]">
+                <span className="font-cosmic text-xl font-bold text-[#f6d89c]">
                   {activeScan.overallHarmonyScore}%
                 </span>
               </div>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#d0c7da]">
-                {activeScan.elementDescription}
+              <p className="mt-1.5 text-xs leading-relaxed text-[#d6cde0]">
+                {activeScan.overallReading ?? activeScan.elementDescription}
               </p>
             </div>
 
-            <div className="space-y-3">
+            {/* 5-Line Summary Cards */}
+            <div className="space-y-2.5">
               {LINE_ORDER.map((key) => {
                 const line = activeScan.lines[key];
+                const color = line.colorHex || PALM_LINE_COLORS[key];
                 return (
                   <div
                     key={key}
                     className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        {getLineIcon(key)}
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ backgroundColor: color }}
+                        />
+                        {getLineIcon(key, color)}
                         <span className="text-sm font-semibold text-[#faf3e6]">
                           {formatPalmLineName(key, language)}
                         </span>
                       </div>
                       <span className="text-xs font-semibold text-[#e6b873]">{line.score}%</span>
                     </div>
-                    <div className="mt-1.5 flex gap-2 text-[10.5px] text-[#afa6bd]">
-                      <span className="rounded-full border border-white/10 px-2 py-0.5">
-                        {strings.lengthWord}: {line.lengthLabel}
+                    <div className="mt-1.5 flex flex-wrap gap-1.5 text-[10.5px] text-[#afa6bd]">
+                      <span
+                        className="rounded-full px-2 py-0.5 font-medium"
+                        style={{ backgroundColor: `${color}24`, color }}
+                      >
+                        {line.badgeLabel}
                       </span>
                       <span className="rounded-full border border-white/10 px-2 py-0.5">
-                        {strings.clarityWord}: {line.clarityLabel}
+                        {strings.lengthWord}: {formatPalmAttribute(line.lengthLabel, language)}
+                      </span>
+                      <span className="rounded-full border border-white/10 px-2 py-0.5">
+                        {strings.clarityWord}: {formatPalmAttribute(line.clarityLabel, language)}
                       </span>
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-[#cfc6d8]">
@@ -709,10 +992,100 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
               })}
             </div>
 
-            <div className="mt-4">
-              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
-                {strings.planetaryMounts}
+            {/* Career & Success */}
+            {activeScan.careerSection && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+                  <Briefcase className="h-3.5 w-3.5" />
+                  <span>{strings.careerSuccessTitle}</span>
+                </div>
+                <ul className="space-y-1.5 text-xs leading-relaxed text-[#d6cde0]">
+                  {activeScan.careerSection.bullets.map((b) => (
+                    <li key={b}>• {b}</li>
+                  ))}
+                </ul>
+                <div className="mt-2.5 text-[11px] font-semibold text-[#f4cf8a]">
+                  {strings.bestFieldsLabel}:
+                </div>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {activeScan.careerSection.bestFields.map((field) => (
+                    <span
+                      key={field}
+                      className="rounded-full border border-[#e6b873]/30 bg-[#151228] px-2.5 py-0.5 text-[10.5px] text-[#f2cb85]"
+                    >
+                      {field}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Love & Relationships */}
+            {activeScan.loveSection && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+                  <Heart className="h-3.5 w-3.5" />
+                  <span>{strings.loveRelationshipsTitle}</span>
+                </div>
+                <ul className="space-y-1.5 text-xs leading-relaxed text-[#d6cde0]">
+                  {activeScan.loveSection.bullets.map((b) => (
+                    <li key={b}>• {b}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Health & Wellbeing */}
+            {activeScan.healthSection && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+                  <Activity className="h-3.5 w-3.5" />
+                  <span>{strings.healthWellbeingTitle}</span>
+                </div>
+                <ul className="space-y-1.5 text-xs leading-relaxed text-[#d6cde0]">
+                  {activeScan.healthSection.bullets.map((b) => (
+                    <li key={b}>• {b}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Personality, Landmarks & Planetary Mounts */}
+            <div className="space-y-2.5">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+                {strings.personalityLandmarksTitle}
               </h4>
+
+              {activeScan.personalityTraits && (
+                <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-xs text-[#d6cde0]">
+                  <ul className="space-y-1">
+                    {activeScan.personalityTraits.map((t) => (
+                      <li key={t}>• {t}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {activeScan.landmarks && (
+                <div className="space-y-2">
+                  {LANDMARK_ORDER.map((lk) => {
+                    const lm = activeScan.landmarks![lk];
+                    return (
+                      <div
+                        key={lk}
+                        className="rounded-xl border border-[#e6b873]/20 bg-[#120e22]/85 p-3"
+                      >
+                        <div className="flex items-center justify-between text-xs font-semibold text-[#faf3e6]">
+                          <span>{lm.name}</span>
+                          <span className="text-[11px] text-[#e6b873]">{lm.subtitle}</span>
+                        </div>
+                        <p className="mt-1 text-[11px] leading-snug text-[#c3bad0]">{lm.detail}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="grid grid-cols-2 gap-2">
                 {activeScan.mounts.map((m) => (
                   <div
@@ -723,12 +1096,44 @@ export const PalmReadingScreen: React.FC<PalmReadingScreenProps> = ({
                       <span className="text-xs font-semibold text-[#faf3e6]">{m.name}</span>
                       <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#e6b873]" />
                     </div>
-                    <div className="text-[10px] text-[#e6b873]">{m.strength}</div>
+                    <div className="text-[10px] text-[#e6b873]">
+                      {formatPalmAttribute(m.strength, language)}
+                    </div>
                     <p className="mt-1 text-[11px] leading-snug text-[#bcb2c7]">{m.meaning}</p>
                   </div>
                 ))}
               </div>
             </div>
+
+            {/* Key Insights Checklist */}
+            {activeScan.keyInsights && (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3.5">
+                <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#e6b873]">
+                  <Star className="h-3.5 w-3.5" />
+                  <span>{strings.keyInsightsTitle}</span>
+                </div>
+                <ul className="space-y-1.5 text-xs text-[#e7dfee]">
+                  {activeScan.keyInsights.map((item) => (
+                    <li key={item} className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 shrink-0 text-[#e6b873]" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* Final Advice */}
+            {activeScan.finalAdvice && (
+              <div className="rounded-2xl border border-[#e6b873]/35 bg-[#16112a] p-3.5">
+                <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#f4cf8a]">
+                  <span>∞</span>
+                  <span>{strings.finalAdviceTitle}</span>
+                </div>
+                <p className="text-xs leading-relaxed text-[#ece4d6]">{activeScan.finalAdvice}</p>
+              </div>
+            )}
+          </div>
         </CosmicModal>
       )}
     </div>
